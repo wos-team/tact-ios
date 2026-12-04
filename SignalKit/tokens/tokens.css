@@ -1,0 +1,53 @@
+/* Generated from design-tokens.json */
+:root {
+  --brand: #254DE4;
+  --font: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  --canvas: #F5F6FA;
+  --surface: #FFFFFF;
+  --surface-alt: #EEF1F9;
+  --text: #18254B;
+  --text-secondary: #596581;
+  --border: #D7DCEC;
+  --control-border: #7B87A2;
+  --action: #254DE4;
+  --on-action: #FFFFFF;
+  --selected: #E4E9FB;
+  --focus: #254DE4;
+  --urgent: #A8382E;
+  --urgent-bg: #FCEBE6;
+  --warning: #855200;
+  --warning-bg: #FFF1D6;
+  --success: #26624F;
+  --success-bg: #E7F2EC;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-control: 14px;
+  --radius-card: 18px;
+  --radius-panel: 24px;
+  --radius-pill: 999px;
+}
+[data-theme="dark"] {
+  --canvas: #10162B;
+  --surface: #19213A;
+  --surface-alt: #222E4C;
+  --text: #F5F7FF;
+  --text-secondary: #B8C1DC;
+  --border: #3B486D;
+  --control-border: #8794B2;
+  --action: #B6C8FF;
+  --on-action: #142453;
+  --selected: #293D72;
+  --focus: #B6C8FF;
+  --urgent: #FFBAAE;
+  --urgent-bg: #482C2D;
+  --warning: #F6D18A;
+  --warning-bg: #403321;
+  --success: #A7D9BD;
+  --success-bg: #243B32;
+}

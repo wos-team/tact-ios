@@ -1,4 +1,3 @@
-import PhotosUI
 import SwiftUI
 import WidgetKit
 
@@ -7,15 +6,17 @@ struct TACTApp: App {
     @UIApplicationDelegateAdaptor(SummaryBackgroundRegistration.self) private var summaryRegistration
 
     var body: some Scene {
-        WindowGroup { AssignmentsView() }
+        WindowGroup { AssignmentsView().tint(MyTactTheme.ColorToken.action) }
     }
 }
 
 struct AssignmentsView: View {
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @ObservedObject private var summaryWorker = AssignmentSummaryWorker.shared
     @State private var activeTab: Tab = .assignments
     @State private var assignmentPath: [String] = []
+    @State private var settingsPath: [String] = []
     @State private var snapshot: Snapshot?
     @State private var connected = false
     @State private var hasPendingSession = false
@@ -25,9 +26,8 @@ struct AssignmentsView: View {
     @State private var showsWidgetSetup = false
     @State private var roomEditor: RoomEditorRequest?
     @State private var rooms = TimetableRooms.values
-    @State private var importPhoto: PhotosPickerItem?
+    @State private var accents = CourseAccents.values
     @AppStorage("finishedWidgetSetup") private var finishedWidgetSetup = false
-    @AppStorage("finishedTimetableRoomSetup") private var finishedTimetableRoomSetup = false
     @State private var errorMessage: String?
     @State private var lastWidgetAttempt: WidgetSyncAttempt?
 
@@ -37,7 +37,6 @@ struct AssignmentsView: View {
         let id = UUID()
         let term: TimetableTerm
         var slot: TimetableSlot? = nil
-        var photo: PhotosPickerItem? = nil
         var allowsImport = true
     }
 
@@ -46,15 +45,19 @@ struct AssignmentsView: View {
     }
 
     var body: some View {
-        TabView(selection: $activeTab) {
+        // Re-tapping the selected tab returns it to its root page.
+        TabView(selection: Binding { activeTab } set: { tab in
+            if tab == activeTab { resetPath(of: tab) }
+            activeTab = tab
+        }) {
             assignmentTab
-                .tabItem { Label("課題", systemImage: "checklist") }
+                .tabItem { Label("課題", systemImage: "doc.text") }
                 .tag(Tab.assignments)
 
-            WeeklyTimetableView(classes: snapshot?.timetable, rooms: rooms) { term, slot in
+            WeeklyTimetableView(classes: snapshot?.timetable, rooms: rooms, accents: accents) { term, slot in
                 roomEditor = RoomEditorRequest(term: term, slot: slot)
             }
-            .tabItem { Label("時間割", systemImage: "tablecells") }
+            .tabItem { Label("時間割", systemImage: "calendar") }
             .tag(Tab.timetable)
 
             settingsTab
@@ -72,12 +75,14 @@ struct AssignmentsView: View {
             }
             .interactiveDismissDisabled()
         }
-        .onChange(of: activeTab) { _, tab in
+        .onChange(of: activeTab) { old, tab in
+            resetPath(of: old)
             if tab == .settings { lastWidgetAttempt = TACTStore.lastWidgetAttempt }
         }
         .task(id: scenePhase) {
             if scenePhase == .active {
                 rooms = TimetableRooms.values
+                accents = CourseAccents.values
                 lastWidgetAttempt = TACTStore.lastWidgetAttempt
                 await sync(force: false)
                 if !Task.isCancelled { AssignmentSummaryWorker.shared.enterForeground() }
@@ -94,14 +99,11 @@ struct AssignmentsView: View {
             activeTab = .assignments
             assignmentPath = [assignment.id]
         }
-        .onChange(of: importPhoto) { _, selected in
-            if let selected { roomEditor = RoomEditorRequest(term: .current(), photo: selected) }
-        }
-        .sheet(item: $roomEditor, onDismiss: { importPhoto = nil }) { request in
+        .sheet(item: $roomEditor) { request in
             TimetableEditor(timetable: snapshot?.timetable, term: request.term, slot: request.slot,
-                            photo: request.photo, allowsImport: request.allowsImport) {
+                            allowsImport: request.allowsImport) {
                 rooms = TimetableRooms.values
-                finishedTimetableRoomSetup = true
+                accents = CourseAccents.values
             }
         }
         .sheet(isPresented: $showsSignIn) {
@@ -112,8 +114,9 @@ struct AssignmentsView: View {
                 .navigationTitle("TACTに接続")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) {
+                    ToolbarItem(placement: .confirmationAction) {
                         Button("閉じる") { showsSignIn = false }
+                            .myTactToolbarConfirm()
                     }
                 }
             }
@@ -123,66 +126,64 @@ struct AssignmentsView: View {
     private var assignmentTab: some View {
         NavigationStack(path: $assignmentPath) {
             List {
-                if connected, !finishedTimetableRoomSetup,
-                   snapshot?.timetable?.contains(where: AcademicDay(on: .now).isCurrentTerm) == true {
-                    Section {
-                        PhotosPicker(selection: $importPhoto, matching: .images) {
-                            Label("スクリーンショットを選ぶ", systemImage: "photo")
-                        }
-                        Button("教室を手入力") {
-                            roomEditor = RoomEditorRequest(term: .current(), allowsImport: false)
-                        }
-                        Button("あとで", role: .cancel) { finishedTimetableRoomSetup = true }
-                    } header: {
-                        Text("TACT連携完了")
-                    } footer: {
-                        Text("「すごい時間割」を使っている方は、時間割のスクリーンショットから教室をまとめて登録できます。")
-                    }
-                }
+                Group {
+                    header
 
-                if let snapshot {
-                    let now = Date()
-                    let assignments = snapshot.upcoming(at: now)
-                    if assignments.isEmpty {
-                        ContentUnavailableView(
-                            (snapshot.failedCourseCount ?? 0) > 0 ? "課題を取得できませんでした" : "未提出の項目はありません",
-                            systemImage: "checkmark.circle"
-                        )
-                    } else {
-                        let groups = Dictionary(grouping: assignments) { DeadlineGroup(assignment: $0, now: now) }
-                        ForEach(DeadlineGroup.allCases, id: \.self) { group in
-                            if let items = groups[group] {
-                                Section(group.rawValue) {
-                                    ForEach(items) { assignment in
-                                        if assignment.isQuiz != true, let account = snapshot.summaryAccount {
-                                            NavigationLink(value: assignment.id) {
-                                                assignmentRow(assignment, summaryAccount: account)
-                                            }
-                                        } else {
-                                            assignmentRow(assignment)
-                                        }
-                                    }
-                                }
+                    if let snapshot {
+                        let now = Date()
+                        let assignments = snapshot.upcoming(at: now)
+                        MyTactPendingCount(count: assignments.count)
+                            .padding(.vertical, MyTactTheme.Space.small)
+                        if assignments.isEmpty {
+                            ContentUnavailableView(
+                                (snapshot.failedCourseCount ?? 0) > 0 ? "課題を取得できませんでした" : "未提出の項目はありません",
+                                systemImage: "checkmark.circle"
+                            )
+                        } else {
+                            ForEach(assignments) { assignment in
+                                assignmentRow(assignment, snapshot: snapshot, now: now)
                             }
                         }
+                        VStack(spacing: MyTactTheme.Space.medium) {
+                            Button { assignmentPath.append(Self.submittedPage) } label: {
+                                settingsLinkCard("提出済み", systemImage: "checkmark.circle", trailing: "chevron.right")
+                            }
+                            Button { assignmentPath.append(Self.expiredPage) } label: {
+                                settingsLinkCard("期限切れ", systemImage: "clock.badge.xmark", trailing: "chevron.right")
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, MyTactTheme.Space.section)
+                        if let next = nextClass(snapshot.timetable, at: now) {
+                            MyTactNextClass(heading: next.heading, title: next.title, room: next.room)
+                                .padding(.top, MyTactTheme.Space.section)
+                        }
+                        syncStatus
+                            .padding(.top, MyTactTheme.Space.small)
+                    } else if !connected && !hasPendingSession && !syncing {
+                        connectPrompt
+                    } else if syncing {
+                        MyTactSyncStatus(state: .refreshing, lastSynced: nil)
+                    } else {
+                        Button("設定で同期の状態を確認") { activeTab = .settings }
                     }
-                } else if !connected && !hasPendingSession && !syncing {
-                    ContentUnavailableView {
-                        Label("課題を表示するには", systemImage: "checklist")
-                    } description: {
-                        Text("設定からTACTに接続してください。")
-                    } actions: {
-                        Button("設定を開く") { activeTab = .settings }
-                    }
-                } else if syncing {
-                    ProgressView("課題・小テストを取得中")
-                } else {
-                    Button("設定で同期の状態を確認") { activeTab = .settings }
                 }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 0, leading: MyTactTheme.Space.page,
+                                          bottom: 0, trailing: MyTactTheme.Space.page))
             }
-            .navigationTitle("課題・小テスト")
+            .listStyle(.plain)
+            .myTactScreen()
+            .navigationTitle("課題")
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: String.self) { id in
-                if let snapshot, let account = snapshot.summaryAccount,
+                if let snapshot, id == Self.submittedPage || id == Self.expiredPage {
+                    let submittedPage = id == Self.submittedPage
+                    archivePage(submittedPage ? "提出済み" : "期限切れ",
+                                items: submittedPage ? snapshot.submitted() : snapshot.expired(at: .now),
+                                snapshot: snapshot)
+                } else if let snapshot, let account = snapshot.summaryAccount,
                    let assignment = snapshot.assignments.first(where: { $0.id == id && $0.isQuiz != true }) {
                     AssignmentDetailView(assignment: assignment, account: account)
                         .id(account)
@@ -194,129 +195,256 @@ struct AssignmentsView: View {
         }
     }
 
-    private var settingsTab: some View {
-        NavigationStack {
-            List {
-                Section("TACTアカウント") {
-                    if (!connected && !hasPendingSession) || needsReconnect {
-                        Button(connected ? "TACTに再接続" : "TACTに接続") {
-                            showsSignIn = true
-                        }
-                        .disabled(syncing)
-                    } else {
-                        LabeledContent("接続状態", value: connected ? "接続済み" : "接続を確認中")
-                    }
-                    Link(destination: TACTClient.home) {
-                        Label("TACTをブラウザで開く", systemImage: "safari")
-                    }
-                }
+    // Path values for the archive pages; TACT assignment ids never start with "#".
+    private static let submittedPage = "#submitted", expiredPage = "#expired"
 
-                if connected || hasPendingSession || lastWidgetAttempt != nil || errorMessage != nil {
-                    Section("同期") {
+    private func archivePage(_ title: String, items: [Assignment], snapshot: Snapshot) -> some View {
+        let now = Date()
+        return List {
+            Group {
+                if items.isEmpty {
+                    ContentUnavailableView("\(title)の項目はありません", systemImage: "tray")
+                }
+                ForEach(items) { assignmentRow($0, snapshot: snapshot, now: now) }
+            }
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+                .listRowInsets(EdgeInsets(top: 0, leading: MyTactTheme.Space.page,
+                                          bottom: 0, trailing: MyTactTheme.Space.page))
+        }
+        .listStyle(.plain)
+        .myTactScreen()
+        .navigationTitle(title)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: MyTactTheme.Space.small) {
+            Text(Date.now, format: .dateTime.month().day().weekday(.wide).locale(Locale(identifier: "ja_JP")))
+                .font(.caption)
+                .foregroundStyle(MyTactTheme.ColorToken.secondary)
+            MyTactWordmark()
+                .frame(height: 30)
+                .accessibilityAddTraits(.isHeader)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, MyTactTheme.Space.card)
+    }
+
+    private var connectPrompt: some View {
+        VStack(alignment: .leading, spacing: MyTactTheme.Space.card) {
+            Text("課題と時間割を、\nひと目で。")
+                .font(.title.bold())
+                .foregroundStyle(MyTactTheme.ColorToken.text)
+            Text("大学のTACTアカウントで接続します。")
+                .font(.subheadline)
+                .foregroundStyle(MyTactTheme.ColorToken.secondary)
+            Button("TACTに接続") { showsSignIn = true }
+                .buttonStyle(MyTactPrimaryButtonStyle())
+        }
+        .padding(.top, MyTactTheme.Space.large)
+    }
+
+    private var syncState: MyTactSyncStatus.State {
+        if syncing { return .refreshing }
+        if needsReconnect { return .reconnect }
+        if errorMessage != nil, snapshot != nil { return .cached }
+        if (snapshot?.failedCourseCount ?? 0) > 0 { return .partial }
+        return .ready
+    }
+
+    private var syncStatus: some View {
+        MyTactSyncStatus(state: syncState,
+                         lastSynced: snapshot.map { $0.syncedAt.formatted(syncDateFormat) })
+    }
+
+    private var settingsTab: some View {
+        NavigationStack(path: $settingsPath) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: MyTactTheme.Space.card) {
+                    if connected || hasPendingSession || snapshot != nil {
+                        syncStatus
                         if connected || hasPendingSession {
                             Button {
                                 Task { await sync(force: true) }
                             } label: {
-                                if syncing {
-                                    ProgressView("課題・小テストを取得中")
-                                } else {
-                                    Label("今すぐ更新", systemImage: "arrow.clockwise")
-                                }
+                                Label("今すぐ更新", systemImage: "arrow.clockwise")
                             }
+                            .buttonStyle(MyTactPrimaryButtonStyle())
                             .disabled(syncing)
                         }
-                        if let snapshot {
-                            LabeledContent("最終同期") {
-                                Text(snapshot.syncedAt, format: syncDateFormat)
+                    }
+
+                    // The green banner above already shows the connection; this card only appears when action is needed.
+                    let needsSignIn = (!connected && !hasPendingSession) || needsReconnect
+                    let failed = snapshot?.failedCourseCount ?? 0
+                    if needsSignIn || failed > 0 || errorMessage != nil {
+                        settingsCard("TACTアカウント") {
+                            if needsSignIn {
+                                Button(connected ? "TACTに再接続" : "TACTに接続") { showsSignIn = true }
+                                    .buttonStyle(MyTactPrimaryButtonStyle())
+                                    .disabled(syncing)
                             }
-                        }
-                        if let failed = snapshot?.failedCourseCount, failed > 0 {
-                            Text("\(failed)件の講義を更新できませんでした。")
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                        }
-                        if let errorMessage {
-                            Text(errorMessage).font(.footnote).foregroundStyle(.secondary)
+                            if failed > 0 { settingsNote("\(failed)件の講義を更新できませんでした。") }
+                            if let errorMessage { settingsNote(errorMessage) }
                         }
                     }
-                    Section("ウィジェット") {
-                        LabeledContent("自動同期", value: lastWidgetAttempt?.result ?? "実行記録なし")
-                        if let attempt = lastWidgetAttempt {
-                            LabeledContent("最終実行") {
-                                Text(attempt.finishedAt, format: syncDateFormat)
-                            }
+
+                    if connected || hasPendingSession || lastWidgetAttempt != nil {
+                        NavigationLink(value: "widget") {
+                            settingsLinkCard("ウィジェット", systemImage: "square.grid.2x2", trailing: "chevron.right")
                         }
+                        .buttonStyle(.plain)
                     }
+
+                    Link(destination: TACTClient.home) {
+                        settingsLinkCard("TACTをブラウザで開く", systemImage: "safari", trailing: "arrow.up.right")
+                    }
+                    .buttonStyle(.plain)
                 }
+                .padding(.horizontal, MyTactTheme.Space.page)
+                .padding(.vertical, MyTactTheme.Space.medium)
             }
+            .background(MyTactTheme.ColorToken.canvas)
             .navigationTitle("設定")
+            .navigationDestination(for: String.self) { _ in
+                WidgetSettingsView(snapshot: snapshot, lastAttempt: lastWidgetAttempt)
+            }
         }
+    }
+
+    private func resetPath(of tab: Tab) {
+        switch tab {
+        case .assignments: assignmentPath = []
+        case .settings: settingsPath = []
+        case .timetable: break // No pushed pages; its sheets block the tab bar while shown.
+        }
+    }
+
+    /// Kit card with one tappable row: leading icon, headline title and a trailing hint glyph.
+    private func settingsLinkCard(_ title: String, systemImage: String, trailing: String) -> some View {
+        HStack(spacing: MyTactTheme.Space.medium) {
+            Image(systemName: systemImage)
+                .foregroundStyle(MyTactTheme.ColorToken.action)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(MyTactTheme.ColorToken.text)
+            Spacer(minLength: MyTactTheme.Space.small)
+            Image(systemName: trailing)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(MyTactTheme.ColorToken.secondary)
+                .accessibilityHidden(true)
+        }
+        .padding(MyTactTheme.Space.card)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .background(MyTactTheme.ColorToken.surface, in: RoundedRectangle(cornerRadius: MyTactTheme.Radius.card))
+        .contentShape(RoundedRectangle(cornerRadius: MyTactTheme.Radius.card))
+    }
+
+    /// Kit card: an 18 pt surface with a headline title, used instead of grouped List sections.
+    private func settingsCard<Content: View>(
+        _ title: String, description: String? = nil, @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: MyTactTheme.Space.medium) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(MyTactTheme.ColorToken.text)
+                .accessibilityAddTraits(.isHeader)
+            if let description {
+                Text(description)
+                    .font(.subheadline)
+                    .foregroundStyle(MyTactTheme.ColorToken.secondary)
+            }
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(MyTactTheme.Space.card)
+        .background(MyTactTheme.ColorToken.surface, in: RoundedRectangle(cornerRadius: MyTactTheme.Radius.card))
+    }
+
+    private func settingsRow(_ label: String, value: String) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(label).foregroundStyle(MyTactTheme.ColorToken.text)
+            Spacer(minLength: MyTactTheme.Space.small)
+            Text(value).foregroundStyle(MyTactTheme.ColorToken.secondary).multilineTextAlignment(.trailing)
+        }
+        .font(.subheadline)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func settingsNote(_ text: String) -> some View {
+        Text(text).font(.footnote).foregroundStyle(MyTactTheme.ColorToken.secondary)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private var syncDateFormat: Date.FormatStyle {
         .dateTime.month().day().hour().minute().locale(Locale(identifier: "ja_JP"))
     }
 
-    private enum DeadlineGroup: String, CaseIterable {
-        case overdue = "締切超過"
-        case today = "今日"
-        case tomorrow = "明日"
-        case upcoming = "今後"
-        case undated = "締切なし"
-
-        init(assignment: Assignment, now: Date) {
-            let calendar = Calendar.current
-            if !assignment.hasDeadline { self = .undated }
-            else if assignment.due <= now { self = .overdue }
-            else if calendar.isDate(assignment.due, inSameDayAs: now) { self = .today }
-            else if calendar.date(byAdding: .day, value: 1, to: now).map({
-                calendar.isDate(assignment.due, inSameDayAs: $0)
-            }) == true { self = .tomorrow }
-            else { self = .upcoming }
+    /// The class in progress today, or the next one that has not started.
+    private func nextClass(_ timetable: [TimetableClass]?, at now: Date) -> (heading: String, title: String, room: String?)? {
+        guard let timetable else { return nil }
+        let today = TimetableDay(classes: timetable, at: now)
+        let parts = AcademicDay.calendar.dateComponents([.hour, .minute], from: now)
+        let minutes = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        let periods = TimetablePeriod.standard
+        let period = today.activePeriod ?? today.lessonsByPeriod.keys.sorted().first {
+            periods.indices.contains($0 - 1) && periods[$0 - 1].lowerBound > minutes
         }
+        guard let period, periods.indices.contains(period - 1),
+              let lesson = today.lessonsByPeriod[period]?.first else { return nil }
+        let time = periods[period - 1]
+        let slot = TimetableSlot(weekday: AcademicDay(on: now).weekday, period: period)
+        let label = today.activePeriod == period ? "授業中" : "次の授業"
+        return ("\(label) · \(period)限 \(TimetablePeriod.clock(time.lowerBound))–\(TimetablePeriod.clock(time.upperBound))",
+                lesson.name, TimetableRooms.room(in: rooms, courseID: lesson.id, slot: slot))
     }
 
-    private func assignmentRow(_ assignment: Assignment, summaryAccount: String? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(assignment.isQuiz == true ? "小テスト · \(assignment.displayCourse)" : assignment.displayCourse)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            Text(assignment.title)
-                .font(.headline)
-                .foregroundStyle(.primary)
-            if assignment.hasDeadline {
-                Text(assignment.due, format: .dateTime.month().day().weekday().hour().minute()
+    private func assignmentRow(_ assignment: Assignment, snapshot: Snapshot, now: Date) -> some View {
+        let state = assignment.submitted ? (label: "提出済み", tone: MyTactDeadlineTone.neutral) : assignment.deadlineState(at: now)
+        let summaryAccount = assignment.isQuiz == true ? nil : snapshot.summaryAccount
+        let open: (() -> Void)?
+        if summaryAccount != nil {
+            open = { assignmentPath.append(assignment.id) }
+        } else if let url = assignment.detailURL {
+            open = { openURL(url) }
+        } else {
+            open = nil
+        }
+        return MyTactAssignmentCard(
+            title: assignment.title,
+            course: assignment.displayCourse,
+            deadline: assignment.hasDeadline
+                ? assignment.due.formatted(.dateTime.month().day().weekday().hour().minute()
                     .locale(Locale(identifier: "ja_JP")))
-                    .font(.footnote.monospacedDigit())
-                    .foregroundStyle(assignment.due <= .now ? Color.orange : Color.secondary)
-            }
-
+                : "なし",
+            status: state.label, tone: state.tone,
+            isQuiz: assignment.isQuiz == true,
+            accent: CourseAccents.accent(for: assignment.courseID, in: accents)?.color, open: open
+        ) {
             if let summaryAccount {
                 let preview = AssignmentSummaryStore.preview(for: assignment, account: summaryAccount)
                 if let summary = preview?.text, !summary.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(preview?.includesAllPDFs == false ? "要約（一部のPDFを除く）" : "要約")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(MyTactTheme.ColorToken.secondary)
                         Text(summary)
                             .font(.subheadline)
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(MyTactTheme.ColorToken.text)
                             .lineSpacing(3)
                     }
                     .padding(.leading, 10)
                     .overlay(alignment: .leading) {
-                        Rectangle().fill(.quaternary).frame(width: 2)
+                        Rectangle().fill(MyTactTheme.ColorToken.border).frame(width: 2)
                     }
-                    .padding(.top, 6)
                 } else if summaryWorker.processing == assignment.id {
                     Text("要約を作成中")
                         .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 6)
+                        .foregroundStyle(MyTactTheme.ColorToken.secondary)
                 }
             }
         }
-        .padding(.vertical, 8)
     }
 
     @MainActor
@@ -417,24 +545,13 @@ private struct WidgetSetupView: View {
         NavigationStack {
             List {
                 Section {
-                    Label {
-                        Text("ホーム画面の空いている場所を長押し")
-                    } icon: {
-                        Text("1")
-                    }
-                    Label {
-                        Text("「編集」→「ウィジェットを追加」を選択")
-                    } icon: {
-                        Text("2")
-                    }
-                    Label {
-                        Text("「my tact」を検索し、好きなサイズを追加")
-                    } icon: {
-                        Text("3")
-                    }
+                    step(1, "ホーム画面の空いている場所を長押し")
+                    step(2, "「編集」→「ウィジェットを追加」を選択")
+                    step(3, "「my tact」を検索し、好きなサイズを追加")
                 } header: {
                     Text("追加する手順")
                 }
+                .myTactRows()
 
                 Section {
                     LabeledContent("小・中", value: "締切をひと目で確認")
@@ -444,6 +561,8 @@ private struct WidgetSetupView: View {
                 } footer: {
                     Text("AI要約には iOS 26 以降と、有効な Apple Intelligence が必要です。")
                 }
+
+                .myTactRows()
 
                 Section {
                     Button {
@@ -455,11 +574,15 @@ private struct WidgetSetupView: View {
                             Text("追加を確認")
                         }
                     }
+                    .buttonStyle(MyTactPrimaryButtonStyle())
                     .disabled(checking)
                 } footer: {
                     Text(checkMessage ?? "追加してアプリに戻ると、自動で確認します。")
                 }
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
+            .myTactScreen()
             .navigationTitle("ウィジェットを追加")
         }
         .onChange(of: scenePhase) { _, phase in
@@ -467,6 +590,19 @@ private struct WidgetSetupView: View {
         }
         .task(id: checkRequest) {
             await checkInstallation(manual: checkRequest > 0)
+        }
+        .tint(MyTactTheme.ColorToken.action)
+    }
+
+    private func step(_ number: Int, _ text: String) -> some View {
+        Label {
+            Text(text).foregroundStyle(MyTactTheme.ColorToken.text)
+        } icon: {
+            Text("\(number)")
+                .font(.footnote.weight(.bold))
+                .foregroundStyle(MyTactTheme.ColorToken.onAction)
+                .frame(width: 24, height: 24)
+                .background(MyTactTheme.ColorToken.action, in: Circle())
         }
     }
 
@@ -502,5 +638,105 @@ private struct WidgetSetupView: View {
                 checkMessage = "追加状況を確認できませんでした。「追加を確認」を押してもう一度お試しください。"
             }
         }
+    }
+}
+
+/// Live preview of the home-screen widget with the settings it reads from the app group.
+struct WidgetSettingsView: View {
+    enum PreviewFamily: String, CaseIterable, Identifiable {
+        case small = "小", medium = "中", large = "大"
+        var id: Self { self }
+        // iPhone 17 widget sizes in points.
+        var size: CGSize {
+            switch self {
+            case .small: CGSize(width: 170, height: 170)
+            case .medium: CGSize(width: 364, height: 170)
+            case .large: CGSize(width: 364, height: 382)
+            }
+        }
+    }
+
+    let snapshot: Snapshot?
+    let lastAttempt: WidgetSyncAttempt?
+    @AppStorage(WidgetTextSize.key, store: UserDefaults(suiteName: TACTStore.group))
+    private var textSize = WidgetTextSize.standard
+    @State private var family = PreviewFamily.medium
+
+    private var entry: AssignmentEntry {
+        var entry = AssignmentEntry(date: .now, snapshot: snapshot, status: snapshot == nil ? .signedOut : .ready,
+                                    rooms: TimetableRooms.values)
+        // Preview only: on a day without classes (e.g. weekends) show next Monday so the timetable row is filled.
+        if TimetableDay(classes: snapshot?.timetable ?? [], at: entry.date).lessonsByPeriod.isEmpty {
+            entry.timetableDate = AcademicDay.calendar.nextDate(after: entry.date, matching: DateComponents(weekday: 2),
+                                                                 matchingPolicy: .nextTime)
+        }
+        if let snapshot, let account = snapshot.summaryAccount {
+            for assignment in snapshot.upcoming(at: entry.date).filter({ $0.isQuiz != true }).prefix(3) {
+                entry.summaries[assignment.id] = AssignmentSummaryStore.preview(for: assignment, account: account)
+            }
+        }
+        return entry
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: MyTactTheme.Space.card) {
+                Picker("プレビューのサイズ", selection: $family) {
+                    ForEach(PreviewFamily.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+
+                WidgetCard(entry: entry, compact: family == .small, large: family == .large)
+                    .environment(\.widgetTextScale, textSize.scale)
+                    .frame(width: family.size.width, height: family.size.height)
+                    .background {
+                        RoundedRectangle(cornerRadius: 22)
+                            .fill(MyTactTheme.ColorToken.surface)
+                            .shadow(color: .black.opacity(0.08), radius: 12, y: 4)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .animation(.snappy, value: family)
+                    .animation(.snappy, value: textSize)
+                    .accessibilityLabel("ウィジェットのプレビュー")
+
+                VStack(alignment: .leading, spacing: MyTactTheme.Space.medium) {
+                    Text("文字サイズ")
+                        .font(.headline)
+                        .foregroundStyle(MyTactTheme.ColorToken.text)
+                        .accessibilityAddTraits(.isHeader)
+                    Picker("文字サイズ", selection: $textSize) {
+                        ForEach(WidgetTextSize.allCases) { Text($0.label).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    Text("ホーム画面のウィジェットにもすぐ反映されます。")
+                        .font(.footnote)
+                        .foregroundStyle(MyTactTheme.ColorToken.secondary)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(MyTactTheme.Space.card)
+                .background(MyTactTheme.ColorToken.surface, in: RoundedRectangle(cornerRadius: MyTactTheme.Radius.card))
+
+                VStack(alignment: .leading, spacing: MyTactTheme.Space.medium) {
+                    Text("自動同期")
+                        .font(.headline)
+                        .foregroundStyle(MyTactTheme.ColorToken.text)
+                        .accessibilityAddTraits(.isHeader)
+                    LabeledContent("状態", value: lastAttempt?.result ?? "実行記録なし")
+                    if let lastAttempt {
+                        LabeledContent("最終実行", value: lastAttempt.finishedAt.formatted(
+                            .dateTime.month().day().hour().minute().locale(Locale(identifier: "ja_JP"))))
+                    }
+                }
+                .foregroundStyle(MyTactTheme.ColorToken.text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(MyTactTheme.Space.card)
+                .background(MyTactTheme.ColorToken.surface, in: RoundedRectangle(cornerRadius: MyTactTheme.Radius.card))
+            }
+            .padding(.horizontal, MyTactTheme.Space.page)
+            .padding(.vertical, MyTactTheme.Space.medium)
+        }
+        .background(MyTactTheme.ColorToken.canvas)
+        .navigationTitle("ウィジェット")
+        .onChange(of: textSize) { WidgetCenter.shared.reloadTimelines(ofKind: "TACTAssignments") }
     }
 }

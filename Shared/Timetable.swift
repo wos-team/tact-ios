@@ -202,3 +202,22 @@ enum TimetableRooms {
         }, forKey: "timetableRoomsBySite")
     }
 }
+
+/// Course accent colors by TACT site ID, shared with the widget through the app group.
+enum CourseAccents {
+    private static let key = "courseAccentsBySite"
+
+    static var values: [String: String] {
+        UserDefaults(suiteName: TACTStore.group)?.dictionary(forKey: key) as? [String: String] ?? [:]
+    }
+
+    /// nil when the course keeps the default look.
+    static func accent(for courseID: String?, in values: [String: String]) -> CourseAccent? {
+        courseID.flatMap { values[$0] }.flatMap(CourseAccent.init)
+    }
+
+    static func save(_ values: [String: String]) throws {
+        guard let defaults = UserDefaults(suiteName: TACTStore.group) else { throw TACTError.storage }
+        defaults.set(values, forKey: key)
+    }
+}

@@ -220,13 +220,28 @@ enum TACTClient {
             )
             return sites
         }
-        let (identity, sitesResult) = try await (identityRequest, sitesRequest)
+        async let favoritesRequest = attempt {
+            let favorites: FavoritesResponse = try await load(
+                "/portal/favorites/list", stage: "お気に入り講義の取得", using: session, transport: transport
+            )
+            return Set(favorites.favoriteSiteIds)
+        }
+        let (identity, sitesResult, favoritesResult) = try await (identityRequest, sitesRequest, favoritesRequest)
         let userEid = try identity.value()
         let siteList = try sitesResult.value()
         var knownSites = Set<String>()
         let sites = siteList.site_collection.filter {
             !$0.id.isEmpty && !$0.id.hasPrefix("~") && $0.type != "myworkspace" && knownSites.insert($0.id).inserted
         }
+        // Only starred (favorite) courses feed the assignment list. With no favorites, or if the
+        // list cannot be read, fall back to every course so nothing silently disappears.
+        let favoriteIDs: Set<String>
+        switch favoritesResult {
+        case .success(let ids): favoriteIDs = ids
+        case .pending: throw TACTDownloadPending()
+        case .failure: favoriteIDs = []
+        }
+        let assignmentSites = favoriteIDs.isEmpty ? sites : sites.filter { favoriteIDs.contains($0.id) }
         let courses = Dictionary(uniqueKeysWithValues: sites.map { ($0.id, $0.title) })
         let prior = previous.flatMap { $0.sessionID == session.id ? $0 : nil } ?? TACTStore.snapshot(for: session.id)
         let cachedPlacements = prior?.quizPlacements ?? [:]
@@ -237,7 +252,7 @@ enum TACTClient {
         var successfulRequests = 0
         var hasPendingDownloads = false
 
-        let work = sites.flatMap { site in
+        let work = assignmentSites.flatMap { site in
             [CourseWork(site: site, isQuiz: false), CourseWork(site: site, isQuiz: true)]
         }
         let loadCourse: @Sendable (CourseWork) async throws -> CourseResult = { work in
@@ -321,6 +336,10 @@ enum TACTClient {
         )
     }
 
+    private struct FavoritesResponse: Decodable {
+        let favoriteSiteIds: [String]
+    }
+
     private struct CourseWork {
         let site: SiteResponse.Site
         let isQuiz: Bool
@@ -402,7 +421,9 @@ enum TACTClient {
         case .pending:
             throw TACTDownloadPending()
         case .failure:
-            return CourseItems(entries: candidates.map { $0.1 }, submissionStatusUnavailable: true)
+            // Without submission status a closed quiz would wrongly show as 期限切れ, so keep only open ones.
+            return CourseItems(entries: candidates.map { $0.1 }.filter { $0.closes > date },
+                               submissionStatusUnavailable: true)
         }
     }
 

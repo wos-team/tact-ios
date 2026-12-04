@@ -5,8 +5,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "2"
     TARGETED_DEVICE_FAMILY: "1"
     TACT_APP_GROUP: group.com.wosteam.tact-ios
     DEVELOPMENT_TEAM: 76XA5B7G8R
@@ -18,6 +18,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.wosteam.tact-ios
+        TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: Configuration/TACT.plist
         INFOPLIST_KEY_CFBundleDisplayName: my tact
@@ -33,6 +34,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.wosteam.tact-ios.widget
+        TARGETED_DEVICE_FAMILY: "1"
         INFOPLIST_FILE: Configuration/Widget.plist
         CODE_SIGN_ENTITLEMENTS: Configuration/TACT.entitlements
         SKIP_INSTALL: YES

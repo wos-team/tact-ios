@@ -1,0 +1,125 @@
+{
+  "name": "my tact",
+  "version": "2.0.0",
+  "description": "Selected my tact identity: electric blue, geometric typography, t: signature. sRGB colors; native dimensions in points.",
+  "brand": {
+    "blue": "#254DE4",
+    "ink": "#18254B",
+    "canvas": "#F5F6FA"
+  },
+  "color": {
+    "light": {
+      "canvas": "#F5F6FA",
+      "surface": "#FFFFFF",
+      "surface-alt": "#EEF1F9",
+      "text": "#18254B",
+      "text-secondary": "#596581",
+      "border": "#D7DCEC",
+      "control-border": "#7B87A2",
+      "action": "#254DE4",
+      "on-action": "#FFFFFF",
+      "selected": "#E4E9FB",
+      "focus": "#254DE4",
+      "urgent": "#A8382E",
+      "urgent-bg": "#FCEBE6",
+      "warning": "#855200",
+      "warning-bg": "#FFF1D6",
+      "success": "#26624F",
+      "success-bg": "#E7F2EC"
+    },
+    "dark": {
+      "canvas": "#10162B",
+      "surface": "#19213A",
+      "surface-alt": "#222E4C",
+      "text": "#F5F7FF",
+      "text-secondary": "#B8C1DC",
+      "border": "#3B486D",
+      "control-border": "#8794B2",
+      "action": "#B6C8FF",
+      "on-action": "#142453",
+      "selected": "#293D72",
+      "focus": "#B6C8FF",
+      "urgent": "#FFBAAE",
+      "urgent-bg": "#482C2D",
+      "warning": "#F6D18A",
+      "warning-bg": "#403321",
+      "success": "#A7D9BD",
+      "success-bg": "#243B32"
+    }
+  },
+  "spacing": {
+    "1": 4,
+    "2": 8,
+    "3": 12,
+    "4": 16,
+    "5": 20,
+    "6": 24,
+    "8": 32,
+    "12": 48
+  },
+  "radius": {
+    "control": 14,
+    "card": 18,
+    "panel": 24,
+    "pill": 999
+  },
+  "typography": {
+    "family": "Native system sans; Japanese platform fallback",
+    "wordmark": "Space Grotesk Bold; supplied as outlined SVG",
+    "screen-title": {
+      "size": 32,
+      "line-height": 38,
+      "weight": 700,
+      "native-style": "largeTitle"
+    },
+    "section-title": {
+      "size": 20,
+      "line-height": 26,
+      "weight": 600,
+      "native-style": "title3"
+    },
+    "body": {
+      "size": 17,
+      "line-height": 24,
+      "weight": 400,
+      "native-style": "body"
+    },
+    "supporting": {
+      "size": 15,
+      "line-height": 21,
+      "weight": 400,
+      "native-style": "subheadline"
+    },
+    "metadata": {
+      "size": 13,
+      "line-height": 18,
+      "weight": 500,
+      "native-style": "caption"
+    },
+    "display": {
+      "family": "Space Grotesk",
+      "size": 76,
+      "line-height": 84,
+      "weight": 700,
+      "usage": "Brand specimens and large task counts; native system substitute documented"
+    }
+  },
+  "layout": {
+    "phone-inset": 20,
+    "card-inset": 16,
+    "minimum-target": 44,
+    "logo-minimum": 16,
+    "logo-clear-space-ratio": 0.25
+  },
+  "motion": {
+    "standard-ms": 160,
+    "easing": "ease-out",
+    "reduce-motion": "Disable nonessential transitions"
+  },
+  "deadline": {
+    "urgent-within-seconds": 10800,
+    "warning": "Due today, outside urgent window",
+    "overdue": "Deadline passed; label explicitly when present in source data"
+  },
+  "direction": "F / The signal"
+}

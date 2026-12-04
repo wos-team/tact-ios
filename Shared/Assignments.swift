@@ -36,10 +36,24 @@ struct Snapshot: Codable {
     var timetable: [TimetableClass]? = nil
     var summaryAccount: String? = nil
 
+    static let archiveWindow: TimeInterval = 60 * 24 * 60 * 60
+
     func upcoming(at date: Date) -> [Assignment] {
         assignments
             .filter { !$0.submitted && $0.closes > date }
             .sorted { ($0.due, $0.id) < ($1.due, $1.id) }
+    }
+
+    /// All submitted work, newest deadline first.
+    func submitted() -> [Assignment] {
+        assignments.filter(\.submitted).sorted { ($0.due, $0.id) > ($1.due, $1.id) }
+    }
+
+    /// Unsubmitted work that can no longer be turned in, most recently closed first.
+    func expired(at date: Date) -> [Assignment] {
+        assignments
+            .filter { !$0.submitted && $0.closes <= date }
+            .sorted { ($0.closes, $0.id) > ($1.closes, $1.id) }
     }
 }
 
@@ -94,15 +108,18 @@ struct TACTAssignment: Decodable {
     let submissions: [Submission]?
 
     func assignment(courses: [String: String], at date: Date) -> Assignment? {
-        guard draft != true, status?.uppercased() != "CLOSED",
+        guard draft != true,
               openTime.map({ $0.date <= date }) ?? true,
               let due = dueTime?.date else { return nil }
+        let closes = closeTime?.date ?? due
+        // Closed work is kept for the 期限切れ/提出済み pages, but only from the recent past.
+        guard closes > date.addingTimeInterval(-Snapshot.archiveWindow) else { return nil }
         return Assignment(
             id: id,
             title: title,
             course: courses[context] ?? context,
             due: due,
-            closes: closeTime?.date ?? due,
+            closes: closes,
             submitted: submissions?.contains(where: \.isSubmitted) ?? false,
             courseID: context,
             contentRevision: timeLastModified?.value
@@ -173,7 +190,7 @@ struct TACTQuiz: Decodable {
         guard status?.value != 0, startDate?.time.map({ $0 <= date }) ?? true else { return nil }
         let due = dueDate?.time ?? retractDate?.time ?? .distantFuture
         let closes = retractDate?.time ?? due
-        guard closes > date else { return nil }
+        guard closes > date.addingTimeInterval(-Snapshot.archiveWindow) else { return nil }
         return Assignment(id: "quiz:\(site.id):\(assessmentID)", title: title, course: site.title,
                           due: due, closes: closes, submitted: false, courseID: site.id, isQuiz: true)
     }

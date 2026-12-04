@@ -5,6 +5,7 @@ import WidgetKit
 struct TimetableEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var rooms = TimetableRooms.values
+    @State private var accents = CourseAccents.values
     @State private var errorMessage: String?
     @State private var photo: PhotosPickerItem?
     @State private var reading = false
@@ -36,70 +37,116 @@ struct TimetableEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                if selectedSlot == nil && allowsImport {
-                    importSection
-                } else if let errorMessage {
-                    Text(errorMessage).font(.footnote).foregroundStyle(.red)
-                }
-
-                if let importDetails {
-                    Section {
-                        ForEach($suggestions) { $suggestion in
-                            suggestionRow($suggestion)
-                        }
-                    } header: {
-                        Text("読み取り結果を確認")
-                    } footer: {
-                        let unmatched = suggestions.filter { $0.matches.isEmpty }.count
-                        VStack(alignment: .leading, spacing: 3) {
-                            if let label = importDetails.termLabel { Text("画像の学期：\(label)") }
-                            if isDifferentAcademicYear(importDetails) {
-                                Text("画像の年度が選択した年度と異なります。登録するコマを選んでください。")
-                            }
-                            Text("表示中の学期のTACT時間割に曜日・時限で照合しています。保存前に授業名と教室を確認してください。")
-                            if importDetails.unregisteredCount > 0 {
-                                Text("画像で教室が未登録：\(importDetails.unregisteredCount)コマ")
-                            }
-                            if unmatched > 0 { Text("TACTに照合先なし：\(unmatched)コマ") }
-                        }
+                Group {
+                    if selectedSlot == nil && allowsImport {
+                        importSection
+                    } else if let errorMessage {
+                        Text(errorMessage).font(.footnote).foregroundStyle(MyTactTheme.ColorToken.urgent)
                     }
-                } else {
-                    Section {
-                        if currentClasses.isEmpty {
-                            Text(timetable == nil ? "TACTと同期すると、履修中の授業が表示されます。" : "この学期の曜日・時限を読み取れた授業はありません。")
-                                .foregroundStyle(.secondary)
+
+                    if let importDetails {
+                        Section {
+                            ForEach($suggestions) { $suggestion in
+                                suggestionRow($suggestion)
+                            }
+                        } header: {
+                            Text("読み取り結果を確認")
+                        } footer: {
+                            let unmatched = suggestions.filter { $0.matches.isEmpty }.count
+                            VStack(alignment: .leading, spacing: 3) {
+                                if let label = importDetails.termLabel { Text("画像の学期：\(label)") }
+                                if isDifferentAcademicYear(importDetails) {
+                                    Text("画像の年度が選択した年度と異なります。登録するコマを選んでください。")
+                                }
+                                Text("表示中の学期のTACT時間割に曜日・時限で照合しています。保存前に授業名と教室を確認してください。")
+                                if importDetails.unregisteredCount > 0 {
+                                    Text("画像で教室が未登録：\(importDetails.unregisteredCount)コマ")
+                                }
+                                if unmatched > 0 { Text("TACTに照合先なし：\(unmatched)コマ") }
+                            }
                         }
-                        ForEach(currentClasses) { lesson in
-                            VStack(alignment: .leading, spacing: 7) {
-                                Text(lesson.name).font(.subheadline.weight(.semibold))
-                                ForEach(lesson.slots.filter { selectedSlot == nil || $0 == selectedSlot }, id: \.self) { slot in
-                                    HStack {
-                                        Text(slot.label).font(.caption).foregroundStyle(.secondary)
-                                        TextField("教室（例：工232）", text: room(for: lesson.id, slot: slot))
-                                            .accessibilityLabel("\(lesson.name) \(slot.label)の教室")
+                        Section {
+                            Button("読み取り結果を登録") { applySuggestions() }
+                                .buttonStyle(MyTactPrimaryButtonStyle())
+                                .disabled(!suggestions.contains(where: \.canSave))
+                        }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
+                    } else {
+                        Section {
+                            if currentClasses.isEmpty {
+                                Text(timetable == nil ? "TACTと同期すると、履修中の授業が表示されます。" : "この学期の曜日・時限を読み取れた授業はありません。")
+                                    .foregroundStyle(MyTactTheme.ColorToken.secondary)
+                            }
+                            ForEach(currentClasses) { lesson in
+                                VStack(alignment: .leading, spacing: 7) {
+                                    Text(lesson.name).font(.subheadline.weight(.semibold))
+                                    accentPicker(for: lesson)
+                                    ForEach(lesson.slots.filter { selectedSlot == nil || $0 == selectedSlot }, id: \.self) { slot in
+                                        HStack {
+                                            Text(slot.label).font(.caption).foregroundStyle(MyTactTheme.ColorToken.secondary)
+                                            TextField("教室（例：工232）", text: room(for: lesson.id, slot: slot))
+                                                .accessibilityLabel("\(lesson.name) \(slot.label)の教室")
+                                        }
                                     }
                                 }
                             }
+                        } header: {
+                            Text(selectedSlot?.label ?? "手入力")
                         }
-                    } header: {
-                        Text(selectedSlot?.label ?? "手入力")
                     }
                 }
+                .myTactRows()
             }
+            .myTactScreen()
             .navigationTitle("教室の登録")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("閉じる") { dismiss() }
-                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("保存") { save() }
-                        .disabled(reading || currentClasses.isEmpty ||
-                                  (importDetails != nil && !suggestions.contains(where: \.canSave)))
+                    Button("閉じる") { dismiss() }
+                        .myTactToolbarConfirm()
                 }
+            }
+            // Edits save as they happen; there is no separate 保存 step.
+            .onChange(of: rooms) { persist() }
+            .onChange(of: accents) { persist() }
+            .onDisappear {
+                WidgetCenter.shared.reloadTimelines(ofKind: "TACTAssignments")
+                onSaved()
             }
             .task(id: photo) {
                 if let photo { await read(photo) }
+            }
+        }
+    }
+
+    /// Course color swatches; blue is the default and clears the stored choice.
+    private func accentPicker(for lesson: TimetableClass) -> some View {
+        let selected = CourseAccents.accent(for: lesson.id, in: accents) ?? .blue
+        return HStack(spacing: 10) {
+            Text("色").font(.caption).foregroundStyle(MyTactTheme.ColorToken.secondary)
+            ForEach(CourseAccent.allCases) { accent in
+                Button {
+                    accents[lesson.id] = accent == .blue ? nil : accent.rawValue
+                } label: {
+                    Circle()
+                        .fill(accent.color)
+                        .frame(width: 24, height: 24)
+                        .overlay {
+                            if accent == selected {
+                                Image(systemName: "checkmark")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(MyTactTheme.ColorToken.onAction)
+                            }
+                        }
+                        .padding(4)
+                        .overlay(Circle().strokeBorder(accent == selected ? accent.color : .clear, lineWidth: 2))
+                        .frame(minWidth: 32, minHeight: 32)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(lesson.name)の色：\(accent.label)")
+                .accessibilityAddTraits(accent == selected ? .isSelected : [])
             }
         }
     }
@@ -112,7 +159,7 @@ struct TimetableEditor: View {
             .disabled(reading || currentClasses.isEmpty)
             if reading { ProgressView("スクリーンショットを読み取り中") }
             if let errorMessage {
-                Text(errorMessage).font(.footnote).foregroundStyle(.red)
+                Text(errorMessage).font(.footnote).foregroundStyle(MyTactTheme.ColorToken.urgent)
             }
         } footer: {
             Text("月〜金・1〜5限の表全体が入った画像を選んでください。読み取りは端末内で行います。")
@@ -132,7 +179,7 @@ struct TimetableEditor: View {
     private func suggestionRow(_ suggestion: Binding<Suggestion>) -> some View {
         let value = suggestion.wrappedValue
         return VStack(alignment: .leading, spacing: 5) {
-            Text(value.slot.label).font(.caption).foregroundStyle(.secondary)
+            Text(value.slot.label).font(.caption).foregroundStyle(MyTactTheme.ColorToken.secondary)
             if value.matches.count > 1 {
                 Picker("TACTの授業", selection: suggestion.selectedCourse) {
                     Text("保存しない").tag(nil as String?)
@@ -147,7 +194,7 @@ struct TimetableEditor: View {
                 })
                 .font(.caption)
             } else {
-                Text("照合先なし").font(.caption).foregroundStyle(.secondary)
+                Text("照合先なし").font(.caption).foregroundStyle(MyTactTheme.ColorToken.secondary)
             }
             TextField("読み取った教室", text: suggestion.room)
                 .disabled(value.matches.isEmpty)
@@ -203,16 +250,21 @@ struct TimetableEditor: View {
         }
     }
 
-    private func save() {
+    /// Moves the checked screenshot rooms into the manual list, which saves them.
+    private func applySuggestions() {
+        for suggestion in suggestions where suggestion.canSave {
+            guard let course = suggestion.selectedCourse else { continue }
+            rooms[TimetableRooms.key(for: course, slot: suggestion.slot)] = suggestion.room
+        }
+        suggestions = []
+        importDetails = nil
+        photo = nil
+    }
+
+    private func persist() {
         do {
-            for suggestion in suggestions where suggestion.canSave {
-                guard let course = suggestion.selectedCourse else { continue }
-                rooms[TimetableRooms.key(for: course, slot: suggestion.slot)] = suggestion.room
-            }
             try TimetableRooms.save(rooms)
-            WidgetCenter.shared.reloadTimelines(ofKind: "TACTAssignments")
-            onSaved()
-            dismiss()
+            try CourseAccents.save(accents)
         } catch {
             errorMessage = "教室を保存できませんでした。"
         }

@@ -6,6 +6,7 @@ struct WeeklyTimetableView: View {
 
     let classes: [TimetableClass]?
     let rooms: [String: String]
+    var accents: [String: String] = [:]
     let edit: (TimetableTerm, TimetableSlot?) -> Void
 
     private let weekdays = Array(2...6)
@@ -29,11 +30,19 @@ struct WeeklyTimetableView: View {
                     return result
                 }
                 VStack(alignment: .leading, spacing: 14) {
+                    HStack {
+                        Text("\(String(term.year))年度 \(term.label)")
+                            .font(.subheadline)
+                            .foregroundStyle(MyTactTheme.ColorToken.secondary)
+                        Spacer()
+                        Button("学期切替") { showsTerms = true }
+                            .font(.subheadline.weight(.semibold))
+                    }
                     grid(periods: periods, bySlot: bySlot)
                     if lessons.isEmpty {
                         Text(classes == nil ? "TACTと同期すると時間割が表示されます。" : "この学期の曜日・時限を取得できる授業はありません。")
                             .font(.footnote)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(MyTactTheme.ColorToken.secondary)
                     } else {
                         Button {
                             edit(term, nil)
@@ -41,20 +50,14 @@ struct WeeklyTimetableView: View {
                             Label("教室の登録・スクショ取り込み", systemImage: "square.and.pencil")
                                 .font(.subheadline.weight(.medium))
                         }
-                        .buttonStyle(.bordered)
+                        .buttonStyle(MyTactPrimaryButtonStyle())
                     }
                 }
-                .padding(.horizontal, 10)
-                .padding(.vertical, 12)
+                .padding(.horizontal, MyTactTheme.Space.page)
+                .padding(.vertical, MyTactTheme.Space.medium)
             }
-            .navigationTitle("\(term.year)年度 \(term.label)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button("学期切替") { showsTerms = true }
-                        .font(.subheadline.weight(.semibold))
-                }
-            }
+            .background(MyTactTheme.ColorToken.canvas)
+            .navigationTitle("時間割")
         }
         .sheet(isPresented: $showsTerms) { termPicker }
     }
@@ -67,7 +70,7 @@ struct WeeklyTimetableView: View {
                 } set: { year in
                     term = TimetableTerm(year: year, index: term.index)
                 }) {
-                    ForEach(years, id: \.self) { Text("\($0)年度").tag($0) }
+                    ForEach(years, id: \.self) { Text(verbatim: "\($0)年度").tag($0) }
                 }
                 Section("学期") {
                     ForEach(1...4, id: \.self) { index in
@@ -85,108 +88,97 @@ struct WeeklyTimetableView: View {
                         .accessibilityAddTraits(term == candidate ? .isSelected : [])
                     }
                 }
+                .myTactRows()
             }
+            .myTactScreen()
             .navigationTitle("学期切替")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("完了") { showsTerms = false }
-                }
-            }
         }
         .presentationDetents([.medium, .large])
     }
 
     private func grid(periods: [Int], bySlot: [TimetableSlot: [TimetableClass]]) -> some View {
         GeometryReader { geometry in
-            let railWidth: CGFloat = 37
+            let railWidth: CGFloat = 32
             let columnWidth = max(0, (geometry.size.width - railWidth) / 5)
             let today = AcademicDay(on: .now).weekday
+            let isCurrentTerm = term == .current()
+            let activePeriod = isCurrentTerm ? TimetableDay(classes: classes ?? [], at: .now).activePeriod : nil
 
             VStack(spacing: 0) {
                 HStack(spacing: 0) {
-                    ruledCell(width: railWidth, height: 34) {
-                        Text("時限").font(.caption2.weight(.medium))
-                    }
+                    Color.clear.frame(width: railWidth, height: 30)
                     ForEach(weekdays, id: \.self) { day in
-                        ruledCell(width: columnWidth, height: 34) {
-                            let isToday = term == .current() && day == today
-                            Text(TimetableSlot(weekday: day, period: 1).label.prefix(1))
-                                .font(.subheadline.weight(isToday ? .bold : .medium))
-                                .foregroundStyle(isToday ? Color.accentColor : .primary)
-                                .accessibilityAddTraits(isToday ? .isSelected : [])
-                        }
+                        let isToday = isCurrentTerm && day == today
+                        Text(TimetableSlot(weekday: day, period: 1).label.prefix(1))
+                            .font(.subheadline.weight(isToday ? .bold : .medium))
+                            .foregroundStyle(isToday ? MyTactTheme.ColorToken.action : MyTactTheme.ColorToken.secondary)
+                            .frame(width: columnWidth, height: 30)
+                            .accessibilityLabel(isToday ? "\(TimetableSlot(weekday: day, period: 1).label.prefix(1))曜、今日" : "\(TimetableSlot(weekday: day, period: 1).label.prefix(1))曜")
+                            .accessibilityAddTraits(isToday ? .isSelected : [])
                     }
                 }
-                .background(.quaternary)
 
                 ForEach(periods, id: \.self) { period in
                     HStack(spacing: 0) {
-                        ruledCell(width: railWidth, height: rowHeight) {
-                            periodLabel(period)
-                        }
-                        .background(.quaternary.opacity(0.5))
+                        periodLabel(period)
+                            .frame(width: railWidth, height: rowHeight, alignment: .top)
                         ForEach(weekdays, id: \.self) { day in
                             let slot = TimetableSlot(weekday: day, period: period)
-                            ruledCell(width: columnWidth, height: rowHeight) {
-                                lessonCell(bySlot[slot, default: []], slot: slot)
-                            }
+                            lessonCell(bySlot[slot, default: []], slot: slot,
+                                       isNow: day == today && period == activePeriod)
+                                .frame(width: max(0, columnWidth - 4), height: max(0, rowHeight - 4))
+                                .frame(width: columnWidth, height: rowHeight)
                         }
                     }
                 }
             }
-            .border(.tertiary, width: 1)
         }
-        .frame(height: 34 + CGFloat(periods.count) * rowHeight)
-    }
-
-    private func ruledCell<Content: View>(
-        width: CGFloat, height: CGFloat, @ViewBuilder content: () -> Content
-    ) -> some View {
-        content()
-            .frame(width: width, height: height)
-            .overlay(alignment: .trailing) {
-                Rectangle().fill(.tertiary).frame(width: 1).allowsHitTesting(false)
-            }
-            .overlay(alignment: .bottom) {
-                Rectangle().fill(.tertiary).frame(height: 1).allowsHitTesting(false)
-            }
+        .frame(height: 30 + CGFloat(periods.count) * rowHeight)
     }
 
     @ViewBuilder
-    private func lessonCell(_ lessons: [TimetableClass], slot: TimetableSlot) -> some View {
+    private func lessonCell(_ lessons: [TimetableClass], slot: TimetableSlot, isNow: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 10)
         if let first = lessons.first {
             let room = TimetableRooms.room(in: rooms, courseID: first.id, slot: slot)
+            let accent = CourseAccents.accent(for: first.id, in: accents)?.color
             Button {
                 edit(term, slot)
             } label: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(first.name)
                         .font(.caption.weight(.semibold))
+                        .foregroundStyle(isNow ? MyTactTheme.ColorToken.onAction : MyTactTheme.ColorToken.text)
                         .lineLimit(4)
                         .layoutPriority(1)
-                    if let room {
-                        Text(room)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
+                    Text(room ?? "教室未登録")
+                        .font(.caption2)
+                        .foregroundStyle(isNow ? MyTactTheme.ColorToken.onAction : MyTactTheme.ColorToken.secondary)
+                        .lineLimit(1)
                     if lessons.count > 1 {
                         Text("ほか\(lessons.count - 1)件")
                             .font(.caption2)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(isNow ? MyTactTheme.ColorToken.onAction : MyTactTheme.ColorToken.secondary)
                     }
                 }
                 .multilineTextAlignment(.leading)
                 .padding(5)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .contentShape(Rectangle())
+                .background(isNow ? accent ?? MyTactTheme.ColorToken.action
+                            : accent?.opacity(0.18) ?? MyTactTheme.ColorToken.selected, in: shape)
+                .overlay(alignment: .leading) {
+                    if let accent, !isNow {
+                        Capsule().fill(accent).frame(width: 3).padding(.vertical, 6).accessibilityHidden(true)
+                    }
+                }
+                .contentShape(shape)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(slot.label)、\(first.name)、教室\(room ?? "未登録")")
-            .accessibilityHint("教室を編集")
+            .accessibilityLabel("\(slot.label)、\(first.name)、教室\(room ?? "未登録")\(isNow ? "、授業中" : "")")
+            .accessibilityHint("教室と色を編集")
         } else {
-            Color.clear.accessibilityHidden(true)
+            shape.fill(MyTactTheme.ColorToken.surfaceAlt).accessibilityHidden(true)
         }
     }
 
@@ -202,7 +194,7 @@ struct WeeklyTimetableView: View {
                 .font(.system(size: 8).monospacedDigit())
             }
         }
-        .foregroundStyle(.secondary)
+        .foregroundStyle(MyTactTheme.ColorToken.secondary)
         .accessibilityLabel("\(period)限")
     }
 
