@@ -76,11 +76,15 @@ struct WidgetCard: View {
     }
 
     var body: some View {
-        if large || extraLarge || tall {
-            summaryCard
-        } else {
-            standardCard
+        Group {
+            if large || extraLarge || tall {
+                summaryCard
+            } else {
+                standardCard
+            }
         }
+        // Relative times ("あと12時間", "2時間前") follow this locale, so pin it to Japanese like the rest of the widget.
+        .environment(\.locale, Locale(identifier: "ja_JP"))
     }
 
     private var standardCard: some View {
@@ -97,6 +101,7 @@ struct WidgetCard: View {
                     .frame(maxHeight: compact ? .infinity : nil, alignment: .center)
             }
             if !compact {
+                Spacer(minLength: 0)
                 Divider()
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 8) {

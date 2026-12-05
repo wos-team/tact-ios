@@ -47,11 +47,13 @@ struct TimetableWidget: View {
                     .lineLimit(expanded ? 3 : 2, reservesSpace: true)
                     .minimumScaleFactor(0.85)
                     .multilineTextAlignment(.center)
-                Text(TimetableRooms.room(in: rooms, courseID: first.id, slot: slot) ?? "—")
-                    .font(.system(size: (expanded ? 12 : 8) * scale))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                if let room = TimetableRooms.room(in: rooms, courseID: first.id, slot: slot) {
+                    Text(room)
+                        .font(.system(size: (expanded ? 12 : 8) * scale))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             } else {
                 Text("—")
                     .font(.system(size: (expanded ? 13 : 9) * scale))

@@ -114,9 +114,9 @@ struct AssignmentsView: View {
                 .navigationTitle("TACTに接続")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    // No close button: the sheet closes itself once TACT signs in (a swipe down still cancels).
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("閉じる") { showsSignIn = false }
-                            .myTactToolbarConfirm()
+                        ProgressView().accessibilityLabel("接続中")
                     }
                 }
             }
@@ -472,7 +472,8 @@ struct AssignmentsView: View {
     @MainActor
     private func completeSignIn(_ cookies: [SessionCookie]) async {
         showsSignIn = false
-        guard !syncing else { return }
+        // A launch-time sync of an older session may still be running; wait so the fresh cookies are not dropped.
+        while syncing { try? await Task.sleep(for: .milliseconds(200)) }
 
         do {
             let session = TACTSession(cookies: cookies)
@@ -665,10 +666,14 @@ struct WidgetSettingsView: View {
     private var entry: AssignmentEntry {
         var entry = AssignmentEntry(date: .now, snapshot: snapshot, status: snapshot == nil ? .signedOut : .ready,
                                     rooms: TimetableRooms.values)
-        // Preview only: on a day without classes (e.g. weekends) show next Monday so the timetable row is filled.
-        if TimetableDay(classes: snapshot?.timetable ?? [], at: entry.date).lessonsByPeriod.isEmpty {
-            entry.timetableDate = AcademicDay.calendar.nextDate(after: entry.date, matching: DateComponents(weekday: 2),
-                                                                 matchingPolicy: .nextTime)
+        // Preview only: show the coming week's day with the most classes (earliest on a tie) so the timetable row is filled.
+        let classes = snapshot?.timetable ?? []
+        let calendar = AcademicDay.calendar
+        let upcomingDays = [entry.date] + (1..<7).compactMap {
+            calendar.date(byAdding: .day, value: $0, to: calendar.startOfDay(for: entry.date))
+        }
+        entry.timetableDate = upcomingDays.max {
+            TimetableDay(classes: classes, at: $0).lessonsByPeriod.count < TimetableDay(classes: classes, at: $1).lessonsByPeriod.count
         }
         if let snapshot, let account = snapshot.summaryAccount {
             for assignment in snapshot.upcoming(at: entry.date).filter({ $0.isQuiz != true }).prefix(3) {
