@@ -6,6 +6,11 @@
 	<array>
 		<string>com.wosteam.tact-ios.assignment-summaries</string>
 	</array>
+	<!-- Japanese only: system text in the app is Japanese. Map labels also need TACTApp.init (AppleLanguages). -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ja</string>
+	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -15,6 +20,18 @@
 			</array>
 		</dict>
 	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<!-- The co-op menu server offers only TLS 1.2 ciphers without forward secrecy; HTTPS and certificate checks stay on. -->
+			<key>signage.univcoop-tokai.net</key>
+			<dict>
+				<key>NSExceptionRequiresForwardSecrecy</key>
+				<false/>
+			</dict>
+		</dict>
+	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>processing</string>

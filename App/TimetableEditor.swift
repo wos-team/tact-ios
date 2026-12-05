@@ -11,6 +11,7 @@ struct TimetableEditor: View {
     @State private var reading = false
     @State private var suggestions: [Suggestion] = []
     @State private var importDetails: TimetableScreenshot?
+    @State private var mapRoom: String?
 
     let timetable: [TimetableClass]?
     let term: TimetableTerm
@@ -73,16 +74,20 @@ struct TimetableEditor: View {
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                     } else {
-                        Section {
-                            if currentClasses.isEmpty {
+                        if currentClasses.isEmpty {
+                            Section {
                                 Text(timetable == nil ? "TACTと同期すると、履修中の授業が表示されます。" : "この学期の曜日・時限を読み取れた授業はありません。")
                                     .foregroundStyle(MyTactTheme.ColorToken.secondary)
+                            } header: {
+                                Text(selectedSlot?.label ?? "手入力")
                             }
-                            ForEach(currentClasses) { lesson in
+                        }
+                        ForEach(currentClasses) { lesson in
+                            Section {
                                 VStack(alignment: .leading, spacing: 7) {
                                     Text(lesson.name).font(.subheadline.weight(.semibold))
                                     accentPicker(for: lesson)
-                                    ForEach(lesson.slots.filter { selectedSlot == nil || $0 == selectedSlot }, id: \.self) { slot in
+                                    ForEach(visibleSlots(of: lesson), id: \.self) { slot in
                                         HStack {
                                             Text(slot.label).font(.caption).foregroundStyle(MyTactTheme.ColorToken.secondary)
                                             TextField("教室（例：工232）", text: room(for: lesson.id, slot: slot))
@@ -90,9 +95,16 @@ struct TimetableEditor: View {
                                         }
                                     }
                                 }
+                            } header: {
+                                if lesson.id == currentClasses.first?.id { Text(selectedSlot?.label ?? "手入力") }
                             }
-                        } header: {
-                            Text(selectedSlot?.label ?? "手入力")
+                            // The map link gets its own card under the course card.
+                            let typed = typedRooms(of: lesson)
+                            if !typed.isEmpty {
+                                Section {
+                                    ForEach(typed, id: \.self) { buildingRow(for: $0) }
+                                }
+                            }
                         }
                     }
                 }
@@ -101,6 +113,7 @@ struct TimetableEditor: View {
             .myTactScreen()
             .navigationTitle("教室の登録")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(item: $mapRoom) { CampusLocationView(room: $0) }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("閉じる") { dismiss() }
@@ -117,6 +130,57 @@ struct TimetableEditor: View {
             .task(id: photo) {
                 if let photo { await read(photo) }
             }
+        }
+    }
+
+    private func visibleSlots(of lesson: TimetableClass) -> [TimetableSlot] {
+        lesson.slots.filter { selectedSlot == nil || $0 == selectedSlot }
+    }
+
+    /// The lesson's typed rooms in slot order, each once (a double period usually repeats the same room).
+    private func typedRooms(of lesson: TimetableClass) -> [String] {
+        var seen = Set<String>()
+        return visibleSlots(of: lesson)
+            .compactMap { TimetableRooms.room(in: rooms, courseID: lesson.id, slot: $0)?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
+    }
+
+    /// The typed room's building and a link to its map; unknown rooms say so instead of guessing.
+    @ViewBuilder
+    private func buildingRow(for room: String) -> some View {
+        if let building = Campus.bundled.building(forRoom: room) {
+            Button { mapRoom = room } label: {
+                HStack(spacing: MyTactTheme.Space.medium) {
+                    Image(systemName: "mappin.and.ellipse")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(MyTactTheme.ColorToken.action)
+                        .frame(width: 36, height: 36)
+                        .background(MyTactTheme.ColorToken.selected, in: Circle())
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(building.name)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(MyTactTheme.ColorToken.text)
+                        Text("教室 \(room)")
+                            .font(.caption)
+                            .foregroundStyle(MyTactTheme.ColorToken.secondary)
+                    }
+                    Spacer(minLength: MyTactTheme.Space.small)
+                    Text("地図で見る")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(MyTactTheme.ColorToken.action)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(MyTactTheme.ColorToken.action)
+                        .accessibilityHidden(true)
+                }
+                .frame(minHeight: 44)
+            }
+        } else {
+            Label("教室 \(room)：位置情報が未登録です", systemImage: "mappin.slash")
+                .font(.subheadline)
+                .foregroundStyle(MyTactTheme.ColorToken.secondary)
+                .frame(minHeight: 44, alignment: .leading)
         }
     }
 
@@ -238,15 +302,23 @@ struct TimetableEditor: View {
     }
 
     private func room(for id: String, slot: TimetableSlot) -> Binding<String> {
-        Binding { TimetableRooms.room(in: rooms, courseID: id, slot: slot) ?? "" } set: {
-            if let previous = rooms.removeValue(forKey: id),
-               let lesson = currentClasses.first(where: { $0.id == id }) {
+        Binding { TimetableRooms.room(in: rooms, courseID: id, slot: slot) ?? "" } set: { value in
+            let lesson = currentClasses.first { $0.id == id }
+            if let previous = rooms.removeValue(forKey: id), let lesson {
                 for scheduled in lesson.slots {
                     let key = TimetableRooms.key(for: id, slot: scheduled)
                     if rooms[key] == nil { rooms[key] = previous }
                 }
             }
-            rooms[TimetableRooms.key(for: id, slot: slot)] = $0
+            // A double or triple period (e.g. 金2–3) is one class in one room, so typing it once fills the
+            // touching periods of that day too. Other days keep their own rooms.
+            let periods = Set((lesson?.slots ?? []).filter { $0.weekday == slot.weekday }.map(\.period))
+            var first = slot.period, last = slot.period
+            while periods.contains(first - 1) { first -= 1 }
+            while periods.contains(last + 1) { last += 1 }
+            for period in first...last {
+                rooms[TimetableRooms.key(for: id, slot: TimetableSlot(weekday: slot.weekday, period: period))] = value
+            }
         }
     }
 

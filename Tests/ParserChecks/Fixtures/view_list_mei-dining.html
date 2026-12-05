@@ -1,0 +1,98 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0,minimum-scale=1.0,maximum-scale=1.0,user-scalable=yes">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="">
+<meta name="keywords" content="">
+<meta name="robots" content="noindex">
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-D79C5Z34LD"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+
+  gtag('config', 'G-D79C5Z34LD');
+</script>
+<title>名古屋大学生協 今日のおすすめ </title>
+<link rel="stylesheet" href="css/skin.css" />
+<script type="text/javascript" src="js/jquery.js"></script>
+<script type="text/javascript" src="js/jquery.flicksimple.js"></script>
+<script type="text/javascript">
+
+$(document).ready(function(){
+	
+	var currentNum = 1;
+	var listWidth = 0;
+	$("#flick_list .item").each(function(index){
+		listWidth += $(this).outerWidth();
+		if($(this).hasClass('is_recommend')){
+			currentNum = index+1;
+		}
+	});
+	
+	$("#flick_list > .list").css({
+		width:listWidth
+	});
+
+	
+	$("#flick_list").flickSimple({snap: "first"});
+	$("#flick_list").flickSimple({lock: "false"});
+
+	var fs = $("#flick_list").flickSimple();
+	
+	fs.goTo(currentNum);
+
+});
+</script>
+</head>
+
+<body class="page_view_list">
+<div class="wrapper">
+	<div class="block header">
+		<a class="btn btn_r_side" href="/smt_menu_ants2/index.php?uv=15">TOP</a>
+		<h1 class="cap">名古屋大学生協</h1>
+		<p class="shop_name"></p>
+
+	</div>
+	
+	<div class="main">
+		<ul class="menu">
+			<li class="item"><a class="btn" href="/smt_menu_ants2/view_list.php?uv=15&current_day=0&current_page=no_page">12／7</a></li>
+			<li class="item current"><a class="btn" href="/smt_menu_ants2/view_list.php?uv=15&current_day=1&current_page=no_page">12／8</a></span></li>
+			<li class="item"><a class="btn" href="/smt_menu_ants2/view_list.php?uv=15&current_day=2&current_page=no_page">12／9</a></li>
+			<li class="item"><a class="btn" href="/smt_menu_ants2/view_list.php?uv=15&current_day=3&current_page=no_page">12／10</a></li>
+			<li class="item"><a class="btn" href="/smt_menu_ants2/view_list.php?uv=15&current_day=4&current_page=no_page">12／11</a></li>
+		</ul>
+		<div class="clear"></div>
+		
+		<div class="main_container">
+			<div class="list_cap">
+				<p>画像をタップすると拡大画面に移動します。</p>
+			</div>
+			<div id="flick_list" class="list_wrap">
+				<ul class="list">
+
+
+					<li class="item is_recommend">
+						<p class="text"></p>
+						<a href="/smt_menu_ants2/view_detail.php?uv=15&sid=100&current_day=1&current_page=0" target="_self"><img src="http://signage.univcoop-tokai.net/smt_menu_ants2/prog/images/0000000015/image/0000000005/0000032607s.png"></a>
+					</li>
+					<li class="item is_recommend">
+						<p class="text"></p>
+						<a href="/smt_menu_ants2/view_detail.php?uv=15&sid=100&current_day=1&current_page=1" target="_self"><img src="http://signage.univcoop-tokai.net/smt_menu_ants2/prog/images/0000000015/image/0000000005/0000032608s.png"></a>
+					</li>
+					<li class="clear"></li>
+				</ul>
+			</div>
+		</div>
+		
+
+	</div>
+</div>
+
+
+</body>
+</html>

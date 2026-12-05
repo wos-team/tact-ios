@@ -5,6 +5,11 @@ import WidgetKit
 struct TACTApp: App {
     @UIApplicationDelegateAdaptor(SummaryBackgroundRegistration.self) private var summaryRegistration
 
+    init() {
+        // The app is Japanese-only; MapKit labels follow the app's language list, not its localizations.
+        UserDefaults.standard.set(["ja-JP"], forKey: "AppleLanguages")
+    }
+
     var body: some Scene {
         WindowGroup { AssignmentsView().tint(MyTactTheme.ColorToken.action) }
     }
@@ -17,10 +22,13 @@ struct AssignmentsView: View {
     @State private var activeTab: Tab = .assignments
     @State private var assignmentPath: [String] = []
     @State private var settingsPath: [String] = []
+    @State private var lifePath: [String] = []
     @State private var snapshot: Snapshot?
     @State private var connected = false
     @State private var hasPendingSession = false
     @State private var needsReconnect = false
+    @State private var silentReconnect = false
+    @State private var triedSilentReconnect = false
     @State private var syncing = false
     @State private var showsSignIn = false
     @State private var showsWidgetSetup = false
@@ -31,7 +39,7 @@ struct AssignmentsView: View {
     @State private var errorMessage: String?
     @State private var lastWidgetAttempt: WidgetSyncAttempt?
 
-    private enum Tab { case assignments, timetable, settings }
+    private enum Tab { case assignments, timetable, life, settings }
 
     private struct RoomEditorRequest: Identifiable {
         let id = UUID()
@@ -60,9 +68,33 @@ struct AssignmentsView: View {
             .tabItem { Label("時間割", systemImage: "calendar") }
             .tag(Tab.timetable)
 
+            lifeTab
+                .tabItem { Label("生活", systemImage: "house") }
+                .tag(Tab.life)
+
             settingsTab
                 .tabItem { Label("設定", systemImage: "gearshape") }
                 .tag(Tab.settings)
+        }
+        // TACT drops idle sessions (e.g. overnight). The sign-in web view keeps the THERS login cookies,
+        // so retry it out of sight; if THERS still has a login it finishes without input, otherwise
+        // the 再接続 button stays as before. Invisible but in the window so WebKit keeps running it.
+        .background {
+            if silentReconnect && !showsSignIn {
+                SignInView { cookies in
+                    silentReconnect = false
+                    Task { await completeSignIn(cookies) }
+                }
+                .frame(width: 1, height: 1)
+                .opacity(0.01)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            }
+        }
+        .task(id: silentReconnect) {
+            guard silentReconnect else { return }
+            try? await Task.sleep(for: .seconds(20))
+            silentReconnect = false
         }
         .onChange(of: requiresWidgetSetup, initial: true) { _, required in
             showsWidgetSetup = required
@@ -81,6 +113,7 @@ struct AssignmentsView: View {
         }
         .task(id: scenePhase) {
             if scenePhase == .active {
+                triedSilentReconnect = false
                 rooms = TimetableRooms.values
                 accents = CourseAccents.values
                 lastWidgetAttempt = TACTStore.lastWidgetAttempt
@@ -312,9 +345,35 @@ struct AssignmentsView: View {
         }
     }
 
+    /// Campus-life pages; each one is a card here.
+    private var lifeTab: some View {
+        NavigationStack(path: $lifePath) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: MyTactTheme.Space.card) {
+                    NavigationLink(value: "cafeteria") {
+                        settingsLinkCard("学食情報", systemImage: "fork.knife", trailing: "chevron.right")
+                    }
+                    .buttonStyle(.plain)
+                    NavigationLink(value: "campusMap") {
+                        settingsLinkCard("キャンパスマップ", systemImage: "map", trailing: "chevron.right")
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, MyTactTheme.Space.page)
+                .padding(.vertical, MyTactTheme.Space.medium)
+            }
+            .background(MyTactTheme.ColorToken.canvas)
+            .navigationTitle("生活")
+            .navigationDestination(for: String.self) { page in
+                if page == "campusMap" { CampusMapView() } else { CafeteriaView() }
+            }
+        }
+    }
+
     private func resetPath(of tab: Tab) {
         switch tab {
         case .assignments: assignmentPath = []
+        case .life: lifePath = []
         case .settings: settingsPath = []
         case .timetable: break // No pushed pages; its sheets block the tab bar while shown.
         }
@@ -520,6 +579,10 @@ struct AssignmentsView: View {
         } catch {
             if case TACTError.signInRequired = error {
                 needsReconnect = true
+                if !newSession && !triedSilentReconnect { // Once per foreground, so a THERS password prompt cannot loop.
+                    triedSilentReconnect = true
+                    silentReconnect = true
+                }
                 if newSession {
                     do {
                         try TACTStore.clearPendingSession()

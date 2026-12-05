@@ -7,15 +7,21 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		5A1C0DE5F00D4B1A9E7D2C12 /* WidgetCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0DE5F00D4B1A9E7D2C11 /* WidgetCard.swift */; };
-		5A1C0DE5F00D4B1A9E7D2C13 /* WidgetCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0DE5F00D4B1A9E7D2C11 /* WidgetCard.swift */; };
-		5A1C0DE5F00D4B1A9E7D2C14 /* TimetableWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98CEE9E04C4FDF7A4F6BFAA4 /* TimetableWidget.swift */; };
-		5A1C0DE5F00D4B1A9E7D2C02 /* MyTactDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0DE5F00D4B1A9E7D2C01 /* MyTactDesign.swift */; };
-		5A1C0DE5F00D4B1A9E7D2C03 /* MyTactDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0DE5F00D4B1A9E7D2C01 /* MyTactDesign.swift */; };
+		2AAF32BA51D51F6CA0491B44 /* Campus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DAAA6C46F112453BADCD4CE /* Campus.swift */; };
+		E5948F61A83144623B165A0E /* CampusLocationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03A5A524C1136D4CE465A87B /* CampusLocationView.swift */; };
+		A4940AD141FAC9181728A0BD /* CampusMapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF1311D4C717C2B03C225E67 /* CampusMapView.swift */; };
+		68BBAB1B358673126B64E675 /* Cafeteria.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB23F846F92C5BD7F5C8EF98 /* Cafeteria.swift */; };
+		88FFA3AE47543AEC42984A03 /* CafeteriaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30D39F6A6D946ECBD58A0E5C /* CafeteriaView.swift */; };
+		8FDBA14134E2C57C5BC3CCF1 /* campus.json in Resources */ = {isa = PBXBuildFile; fileRef = BDA50F766145417FF2DACE14 /* campus.json */; };
 		20D1046D20BA4CB0C8E92365 /* Assignments.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C44F0637A921AC8EB8CE03F /* Assignments.swift */; };
 		31B0F433A5B897F06892EECA /* Timetable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 833A545E2DB52B784E77117B /* Timetable.swift */; };
 		33215FAC218C78605D4110F4 /* TACTClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D696B9D5F5063A422441837 /* TACTClient.swift */; };
 		4A36A648F3B15D1CA22F0285 /* AssignmentSummaries.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21CF1DE5AEC600E0E05B0C7D /* AssignmentSummaries.swift */; };
+		5A1C0DE5F00D4B1A9E7D2C02 /* MyTactDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0DE5F00D4B1A9E7D2C01 /* MyTactDesign.swift */; };
+		5A1C0DE5F00D4B1A9E7D2C03 /* MyTactDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0DE5F00D4B1A9E7D2C01 /* MyTactDesign.swift */; };
+		5A1C0DE5F00D4B1A9E7D2C12 /* WidgetCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0DE5F00D4B1A9E7D2C11 /* WidgetCard.swift */; };
+		5A1C0DE5F00D4B1A9E7D2C13 /* WidgetCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C0DE5F00D4B1A9E7D2C11 /* WidgetCard.swift */; };
+		5A1C0DE5F00D4B1A9E7D2C14 /* TimetableWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98CEE9E04C4FDF7A4F6BFAA4 /* TimetableWidget.swift */; };
 		5BB15F96E39F693A61EF2EAD /* AssignmentDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56685D8B1135D0D538C59D4E /* AssignmentDetailView.swift */; };
 		61C1E0870432D8E6D44A50A2 /* Timetable.swift in Sources */ = {isa = PBXBuildFile; fileRef = 833A545E2DB52B784E77117B /* Timetable.swift */; };
 		685AB3BCB995F08D5DAB63BC /* TimetableScreenshotReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF84A0E5BC9E3BA99E00AB74 /* TimetableScreenshotReader.swift */; };
@@ -60,8 +66,12 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		5A1C0DE5F00D4B1A9E7D2C11 /* WidgetCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetCard.swift; sourceTree = "<group>"; };
-		5A1C0DE5F00D4B1A9E7D2C01 /* MyTactDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyTactDesign.swift; sourceTree = "<group>"; };
+		3DAAA6C46F112453BADCD4CE /* Campus.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Campus.swift; sourceTree = "<group>"; };
+		03A5A524C1136D4CE465A87B /* CampusLocationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampusLocationView.swift; sourceTree = "<group>"; };
+		DF1311D4C717C2B03C225E67 /* CampusMapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CampusMapView.swift; sourceTree = "<group>"; };
+		CB23F846F92C5BD7F5C8EF98 /* Cafeteria.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cafeteria.swift; sourceTree = "<group>"; };
+		30D39F6A6D946ECBD58A0E5C /* CafeteriaView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CafeteriaView.swift; sourceTree = "<group>"; };
+		BDA50F766145417FF2DACE14 /* campus.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = campus.json; sourceTree = "<group>"; };
 		0EA8DF8A47A39B1A4612B8E0 /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
 		21CF1DE5AEC600E0E05B0C7D /* AssignmentSummaries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssignmentSummaries.swift; sourceTree = "<group>"; };
 		2D696B9D5F5063A422441837 /* TACTClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TACTClient.swift; sourceTree = "<group>"; };
@@ -69,6 +79,8 @@
 		4F45AE1C78D8F98C62B9FDE3 /* WeeklyTimetableView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyTimetableView.swift; sourceTree = "<group>"; };
 		53E64664148684C1EADFCCD0 /* TACTWidget.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TACTWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		56685D8B1135D0D538C59D4E /* AssignmentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssignmentDetailView.swift; sourceTree = "<group>"; };
+		5A1C0DE5F00D4B1A9E7D2C01 /* MyTactDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MyTactDesign.swift; sourceTree = "<group>"; };
+		5A1C0DE5F00D4B1A9E7D2C11 /* WidgetCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetCard.swift; sourceTree = "<group>"; };
 		5FE47B21C21C2C7A5F6085C8 /* WidgetBackgroundSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetBackgroundSync.swift; sourceTree = "<group>"; };
 		6CD4CA4A906331CCA4BCD50D /* AssignmentSummaryWorker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AssignmentSummaryWorker.swift; sourceTree = "<group>"; };
 		76B984AE6500E24592A19C67 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -124,6 +136,12 @@
 				56685D8B1135D0D538C59D4E /* AssignmentDetailView.swift */,
 				6CD4CA4A906331CCA4BCD50D /* AssignmentSummaryWorker.swift */,
 				0EA8DF8A47A39B1A4612B8E0 /* SignInView.swift */,
+				3DAAA6C46F112453BADCD4CE /* Campus.swift */,
+				03A5A524C1136D4CE465A87B /* CampusLocationView.swift */,
+				DF1311D4C717C2B03C225E67 /* CampusMapView.swift */,
+				CB23F846F92C5BD7F5C8EF98 /* Cafeteria.swift */,
+				30D39F6A6D946ECBD58A0E5C /* CafeteriaView.swift */,
+				BDA50F766145417FF2DACE14 /* campus.json */,
 				A7CEA418DD9F4A2A2D8C401B /* TACTApp.swift */,
 				842878AEFEB2F50ED47649D0 /* TimetableEditor.swift */,
 				FF84A0E5BC9E3BA99E00AB74 /* TimetableScreenshotReader.swift */,
@@ -191,11 +209,12 @@
 				LastUpgradeCheck = 1430;
 			};
 			buildConfigurationList = 9C624719C866370D71166C93 /* Build configuration list for PBXProject "TACT" */;
-			developmentRegion = en;
+			developmentRegion = ja;
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				Base,
 				en,
+				ja,
 			);
 			mainGroup = 73734E39181BEA486225D5E7;
 			minimizedProjectReferenceProxies = 1;
@@ -216,6 +235,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				953C89842A47DA754937CFDD /* Assets.xcassets in Resources */,
+				8FDBA14134E2C57C5BC3CCF1 /* campus.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -233,6 +253,11 @@
 				83073E9194E82E055275C3D8 /* Assignments.swift in Sources */,
 				5A1C0DE5F00D4B1A9E7D2C02 /* MyTactDesign.swift in Sources */,
 				C6569470C5570BED6193ECF8 /* SignInView.swift in Sources */,
+				2AAF32BA51D51F6CA0491B44 /* Campus.swift in Sources */,
+				E5948F61A83144623B165A0E /* CampusLocationView.swift in Sources */,
+				A4940AD141FAC9181728A0BD /* CampusMapView.swift in Sources */,
+				68BBAB1B358673126B64E675 /* Cafeteria.swift in Sources */,
+				88FFA3AE47543AEC42984A03 /* CafeteriaView.swift in Sources */,
 				F8B918982AE271B774EE3A35 /* TACTApp.swift in Sources */,
 				33215FAC218C78605D4110F4 /* TACTClient.swift in Sources */,
 				61C1E0870432D8E6D44A50A2 /* Timetable.swift in Sources */,
