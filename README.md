@@ -6,7 +6,8 @@
 
 **Assignments, quizzes, and your timetable, at a glance.**
 
-[![Play the 25-second my tact demo in Japanese](docs/demo/thumbnail.jpg)](docs/demo/my-tact-demo.mp4?raw=true)
+[![Play the 25-second my tact demo in Japanese](docs/demo/thumbnail.jpg)](https://cdn.jsdelivr.net/gh/wos-team/tact-ios@main/docs/demo/my-tact-demo.mp4)
+<!-- GitHub's own file page won't play the video (it only offers a download), so the link goes through jsDelivr, which serves it as video/mp4. -->
 
 my tact is an iPhone app for Nagoya University's **TACT** learning platform. It brings upcoming coursework and class schedules into a compact Japanese interface and Home Screen widgets, with classroom lookup and campus-life information for Higashiyama Campus.
 
