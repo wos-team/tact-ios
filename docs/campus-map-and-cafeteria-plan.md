@@ -15,8 +15,8 @@ Status: implemented (2026-12-05). Based on `my_tact_app_requirements.md`.
 
 ## A. Classroom → building + map
 
-- `App/campus.json`: buildings (name, campus-map grid cell, latitude/longitude from the university's
-  `map_data.csv`) and room-name rules (prefix → building) from the user's legend. 東山キャンパス only.
+- `App/campus.json`: `places` (name, campus-map grid cell, latitude/longitude from the university's
+  `map_data.csv`) and room-name rules (prefix → place id) from the user's legend. 東山キャンパス only.
 - `App/Campus.swift`: folds width/case/spaces, then the longest matching prefix wins (`IB南…` beats `IB…`).
   No rule → 「位置情報が未登録です」. Nothing is guessed.
 - `App/TimetableEditor.swift`: the typed rooms' buildings sit in their own card under the course card, each with
@@ -38,7 +38,8 @@ IB → IB電子情報館, 文 → 文学部本館, 1講–5講 → 情報学研�
 - **Floors:** add `"floor"` to room rules (exact room codes are just longer prefixes), then one row in
   `CampusLocationView`.
 - **IB電子情報館 南棟:** the university CSV has one point for the whole IB building, so 南棟 has no
-  coordinates yet and shows 「この建物の地図上の位置は登録されていません」. Add `latitude`/`longitude` once known.
+  coordinates yet and shows 「この建物の地図上の位置は登録されていません」; map search skips it until it has them.
+  Add `latitude`/`longitude` to its `ib-south` place once known.
 
 ## C. 学食 (生活 tab)
 
@@ -47,6 +48,7 @@ IB → IB電子情報館, 文 → 文学部本館, 1講–5講 → 情報学研�
   「12/7 (月)」.
 - Status (Japan time, refreshed every minute): 営業中 (green), まもなく営業時間外 from 30 minutes before closing
   (yellow), 営業時間外 (red); today's hours in small text below, plus the selected date's hours when it is not today.
+  Returning to the app on a later day reloads from the first menu date.
   Text after ※ or （ is a note, not hours; text without times (e.g. 無人対応) gets no status.
 - IBカフェ posts notices (soup curry) instead of a menu, so its images are labelled as お知らせ.
 - 「経路を表示」 on the right of the hours card opens Apple Maps walking directions to the cafeteria's building
@@ -65,10 +67,12 @@ IB → IB電子情報館, 文 → 文学部本館, 1講–5講 → 情報学研�
 ## Checks
 
 ```bash
-swiftc -o /tmp/parser-checks App/Cafeteria.swift App/Campus.swift Tests/ParserChecks/main.swift && /tmp/parser-checks
+swiftc -o /tmp/parser-checks App/Cafeteria.swift App/Campus.swift Shared/Timetable.swift Shared/Assignments.swift Shared/AssignmentSummaries.swift Shared/TACTClient.swift Tests/ParserChecks/Stubs.swift Tests/ParserChecks/main.swift && /tmp/parser-checks
 ```
 
-Fixtures in `Tests/ParserChecks/Fixtures/` are the co-op pages saved on 2026-12-05.
+Fixtures in `Tests/ParserChecks/Fixtures/` are the co-op pages saved on 2026-12-05. The same run checks quarters,
+the session-expired rule, and a TACT sync (assignment and quiz submission status, an expired session, a failed
+quiz page) against a fake TACT.
 
 ## Known limits
 

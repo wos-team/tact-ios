@@ -88,8 +88,7 @@ private final class WidgetDownloadReceiver: NSObject, URLSessionDownloadDelegate
             }
             // The background daemon follows redirects. Store only the result of a TACT-origin request.
             let leftTACT = url.scheme != "https" || url.host != TACTClient.host || (url.port != nil && url.port != 443)
-            let login = url.path.hasPrefix("/portal/login") || url.path.contains("/Shibboleth.sso/")
-            if leftTACT || login {
+            if leftTACT || TACTClient.isSignInPage(url) {
                 store(WidgetDownloadResult(status: 401, error: nil, body: Data()), for: downloadTask)
                 return
             }

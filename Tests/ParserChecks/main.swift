@@ -1,6 +1,8 @@
-// Self-check for the cafeteria parsers and room rules, against pages saved on 2026-12-05.
-// Run from the repo root:
-//   swiftc -o /tmp/parser-checks App/Cafeteria.swift App/Campus.swift Tests/ParserChecks/main.swift && /tmp/parser-checks
+// Self-check for the cafeteria parsers, room rules, quarters, sign-in rule and TACT sync, with pages saved on 2026-12-05
+// and a fake TACT. Run from the repo root:
+//   swiftc -o /tmp/parser-checks App/Cafeteria.swift App/Campus.swift Shared/Timetable.swift Shared/Assignments.swift \
+//     Shared/AssignmentSummaries.swift Shared/TACTClient.swift Tests/ParserChecks/Stubs.swift Tests/ParserChecks/main.swift \
+//     && /tmp/parser-checks
 import Foundation
 
 let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
@@ -39,7 +41,7 @@ check(CafeteriaClient.label(of: DateComponents(year: 2026, month: 12, day: 5)) =
 
 // Open status in Japan time: 30 minutes before closing is "closing soon"; notes after ※ are not hours.
 func at(_ hour: Int, _ minute: Int) -> Date {
-    CafeteriaClient.calendar.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: hour, minute: minute))!
+    AcademicDay.calendar.date(from: DateComponents(year: 2026, month: 12, day: 7, hour: hour, minute: minute))!
 }
 let north = "10:30-15:00/16:30-19:00"
 check(CafeteriaClient.status(of: north, at: at(10, 29)) == .closed, "before opening")
@@ -65,10 +67,13 @@ check(building("SIS2") == "全学教育棟本館", "SIS")
 check(building("C20") == "全学教育棟本館" && building("S11") == "全学教育棟本館", "C and S")
 check(building("A31") == "全学教育棟A館", "A")
 check(building("工232") == "工学部2号館" && building("工１２１") == "工学部1号館", "工 by first digit")
-check(building("文131") == "文学部本館" && building("経11") == "経済学部", "文 and 経")
+check(building("文131") == "文学部本館" && building("経11") == "経済学部・経済学研究科(法・経本館共用館)", "文 and 経")
 check(building("3講") == "情報学研究科棟", "講")
 check(building("工5号館") == nil && building("理1") == nil && building("") == nil, "unregistered rooms")
 check(campus.places(matching: "ib015").first?.name == "IB電子情報館", "room code finds its building first")
+check(campus.places(matching: "ib015").filter { $0.name == "IB電子情報館" }.count == 1, "room code building listed once")
+check(!campus.places(matching: "南棟").contains { $0.id == "ib-south" } && campus.places(matching: "ib南012").isEmpty,
+      "a building without coordinates is not offered on the map")
 check(campus.places(matching: "図書館").contains { $0.name == "附属図書館(中央図書館)" }, "name search")
 check(campus.places(matching: "Common").first?.name == "Common Nexus (ComoNe)", "letters only: no room rule")
 check(campus.places(matching: " ").isEmpty, "blank query")
@@ -85,7 +90,91 @@ for cafeteria in Cafeteria.all {
     check(campus.places.contains { $0.name == cafeteria.place && $0.latitude != nil }, "map place for \(cafeteria.name)")
 }
 for rule in campus.rooms {
-    check(campus.buildings.contains { $0.id == rule.building }, "rule \(rule.prefix) points to a missing building")
+    check(campus.places.contains { $0.id == rule.building }, "rule \(rule.prefix) points to a missing place")
+}
+
+// Quarters: 2026 uses the published calendar; other years estimate by month instead of hiding quarter classes.
+func japan(_ year: Int, _ month: Int, _ day: Int) -> Date {
+    AcademicDay.calendar.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
+}
+check(AcademicDay(on: japan(2026, 10, 5)).quarter == 1 && AcademicDay(on: japan(2026, 12, 5)).quarter == 2, "2026 fall")
+check(AcademicDay(on: japan(2027, 5, 10)).quarter == 1 && AcademicDay(on: japan(2027, 7, 1)).quarter == 2, "2027 spring")
+check(AcademicDay(on: japan(2027, 11, 1)).quarter == 1 && AcademicDay(on: japan(2028, 1, 15)).quarter == 2, "2027 fall")
+check(AcademicDay(on: japan(2028, 1, 15)).year == 2027, "January is the previous academic year")
+check([japan(2027, 5, 10), japan(2027, 7, 1), japan(2027, 11, 1), japan(2028, 1, 15)].map { TimetableTerm.current(at: $0).index }
+      == [1, 2, 3, 4], "terms")
+
+// Sign-in rule shared by sync, assignment details and the widget download.
+func response(_ status: Int, location: String? = nil) -> HTTPURLResponse {
+    HTTPURLResponse(url: URL(string: "https://tact.ac.thers.ac.jp/direct/site.json")!, statusCode: status,
+                    httpVersion: nil, headerFields: location.map { ["Location": $0] })!
+}
+check(TACTClient.needsSignIn(response(401)), "401")
+check(TACTClient.needsSignIn(response(302, location: "/portal/login?x=1")), "relative login redirect")
+check(TACTClient.needsSignIn(response(302, location: "https://tact.ac.thers.ac.jp/Shibboleth.sso/Login")), "THERS redirect")
+check(!TACTClient.needsSignIn(response(302, location: "/portal/site/abc")), "other redirect")
+check(!TACTClient.needsSignIn(response(403)) && !TACTClient.needsSignIn(response(200)), "403 and 200")
+
+// Sync against a fake TACT: assignment and quiz submission status, an expired session, and a failed quiz page.
+typealias Page = (status: Int, body: String, location: String?)
+func fakeTACT(_ pages: [String: Page]) -> TACTClient.Transport {
+    { request in
+        let url = request.url!
+        let page = pages[url.path + (url.query.map { "?" + $0 } ?? "")] ?? (404, "", nil)
+        let response = HTTPURLResponse(url: url, statusCode: page.status, httpVersion: nil,
+                                       headerFields: page.location.map { ["Location": $0] })!
+        return (Data(page.body.utf8), response)
+    }
+}
+let cookie = HTTPCookie(properties: [.domain: TACTClient.host, .path: "/", .name: "JSESSIONID", .value: "test"])!
+let session = TACTSession(cookies: [SessionCookie(cookie)])
+let due = Int(Date().addingTimeInterval(7 * 86_400).timeIntervalSince1970)
+var tact: [String: Page] = [
+    "/direct/session/current.json": (200, #"{"userEid": "student1"}"#, nil),
+    "/direct/site.json?_limit=500": (200, #"""
+        {"site_collection": [{"id": "s1", "title": "線形代数 (2027年度春1期/月2)", "type": "course",
+          "sitePages": [{"tools": [{"toolId": "sakai.samigo", "placementId": "p1"}]}]}]}
+        """#, nil),
+    "/portal/favorites/list": (200, #"{"favoriteSiteIds": []}"#, nil),
+    "/direct/assignment/site/s1.json?_limit=0": (200, """
+        {"assignment_collection": [
+          {"id": "a1", "title": "Report 1", "context": "s1", "dueTime": {"epochSecond": \(due)}, "submissions": [{"dateSubmitted": ""}]},
+          {"id": "a2", "title": "Report 2", "context": "s1", "dueTime": {"epochSecond": \(due)}, "submissions": [{"dateSubmitted": "2026-12-01"}]}]}
+        """, nil),
+    "/direct/sam_pub/context/s1.json": (200, """
+        {"sam_pub_collection": [{"publishedAssessmentId": 11, "title": "小テスト1", "dueDate": \(due * 1000)},
+                                {"publishedAssessmentId": "12", "title": "小テスト2", "dueDate": \(due * 1000)}]}
+        """, nil),
+    "/portal/tool/p1": (200, """
+        <html><body><form id="selectIndexForm"><table id="selectIndexForm:reviewTable"><tr><th>名前</th></tr>
+        <tr><td><a href="#" onclick="return review({'publishedId':'11'})">小テスト1</a></td></tr></table></form></body></html>
+        """, nil),
+]
+let empty = Snapshot(sessionID: session.id, syncedAt: .now, assignments: [])
+let synced = try! await TACTClient.fetch(using: session, started: .now, previous: empty, transport: fakeTACT(tact))
+func submitted(_ snapshot: Snapshot) -> [String: Bool] {
+    Dictionary(uniqueKeysWithValues: snapshot.assignments.map { ($0.id, $0.submitted) })
+}
+check(submitted(synced) == ["a1": false, "a2": true, "quiz:s1:11": true, "quiz:s1:12": false], "sync \(submitted(synced))")
+check(synced.failedCourseCount == 0, "no failed course")
+check(synced.summaryAccount == AssignmentSummaryStore.digest(Data("student1".utf8)), "summary account")
+let linearAlgebra = synced.timetable?.first
+check(linearAlgebra?.quarter == 1 && AcademicDay(on: japan(2027, 5, 10)).isCurrentTerm(linearAlgebra!), "quarter class in 2027")
+
+var failedQuizPage = tact
+failedQuizPage["/portal/tool/p1"] = (500, "", nil)
+let partial = try! await TACTClient.fetch(using: session, started: .now, previous: synced, transport: fakeTACT(failedQuizPage))
+check(submitted(partial) == ["a1": false, "a2": true, "quiz:s1:11": true, "quiz:s1:12": false], "keeps known status \(submitted(partial))")
+check(partial.failedCourseCount == 1, "course marked partial")
+
+var expired = tact
+for path in expired.keys { expired[path] = (302, "", "/portal/login") }
+do {
+    _ = try await TACTClient.fetch(using: session, started: .now, previous: synced, transport: fakeTACT(expired))
+    check(false, "expired session synced")
+} catch TACTError.signInRequired {
+} catch {
+    check(false, "expired session: \(error)")
 }
 
 print("All parser checks passed.")

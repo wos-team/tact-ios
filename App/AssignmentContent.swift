@@ -112,10 +112,7 @@ enum AssignmentContent {
 
     private static func check(_ response: URLResponse) throws {
         guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-        if http.statusCode == 401 || http.statusCode == 403 ||
-            ((300..<400).contains(http.statusCode) && (http.value(forHTTPHeaderField: "Location") ?? "").contains("login")) {
-            throw TACTError.signInRequired
-        }
+        if TACTClient.needsSignIn(http) { throw TACTError.signInRequired }
         guard http.statusCode == 200 else { throw URLError(.badServerResponse) }
     }
 

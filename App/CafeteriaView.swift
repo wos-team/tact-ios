@@ -11,7 +11,10 @@ struct CafeteriaView: View {
 
     /// Students usually eat at the same place, so the last cafeteria opens next time.
     @AppStorage("cafeteriaID") private var cafeteriaID = Cafeteria.all[0].id
+    @Environment(\.scenePhase) private var scenePhase
     @State private var day = 0
+    /// The Japan date of the last load: menu dates and today's hours move on at midnight.
+    @State private var loadedOn = CafeteriaClient.today()
     @State private var load = Load.loading
     @State private var hoursByMonth: [String: [String: [Int: String]]] = [:]
     @State private var zoomed: URL?
@@ -61,6 +64,13 @@ struct CafeteriaView: View {
         .background(MyTactTheme.ColorToken.canvas)
         .navigationTitle("学食情報")
         .task(id: [cafeteriaID, day, retry]) { await reload() }
+        .onChange(of: scenePhase) { _, phase in
+            // Back from the background on a later day: start again from the first menu date.
+            if phase == .active, CafeteriaClient.today() != loadedOn {
+                day = 0
+                retry += 1
+            }
+        }
         .fullScreenCover(isPresented: Binding { zoomed != nil } set: { if !$0 { zoomed = nil } }) {
             if let zoomed { PosterViewer(url: zoomed) }
         }
@@ -183,14 +193,18 @@ struct CafeteriaView: View {
     @MainActor
     private func reload() async {
         load = .loading
+        let today = CafeteriaClient.today()
+        loadedOn = today
         do {
             let menu = try await CafeteriaClient.menu(for: cafeteria, day: day)
             try Task.checkCancellation()
-            let today = CafeteriaClient.today()
             // With no menu dates (e.g. a closed week) the selected date is today.
             let date = menu.days.first { $0.index == day }.flatMap { CafeteriaClient.date(of: $0.label) } ?? today
             let todayHours = await hours(on: today)
-            load = .loaded(menu, today: todayHours, selected: await hours(on: date))
+            let selectedHours = await hours(on: date)
+            // A newer load (another cafeteria or date) owns the screen now.
+            try Task.checkCancellation()
+            load = .loaded(menu, today: todayHours, selected: selectedHours)
         } catch is CancellationError {
             return
         } catch {

@@ -192,15 +192,25 @@ enum TACTClient {
         let network = URLSession(configuration: configuration, delegate: TACTRedirects(cookies: session.cookies), delegateQueue: nil)
         defer { network.finishTasksAndInvalidate() }
 
-        return try await fetch(using: session, network: network, started: started)
-    }
-
-    static func fetch(using session: TACTSession, network: URLSession, started: Date) async throws -> Snapshot {
-        try await fetch(using: session, started: started) { request in
+        return try await fetch(using: session, started: started) { request in
             let (data, response) = try await network.data(for: request)
             guard let response = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
             return (data, response)
         }
+    }
+
+    /// TACT's own and THERS (Shibboleth) sign-in pages.
+    static func isSignInPage(_ url: URL) -> Bool {
+        url.path.hasPrefix("/portal/login") || url.path.contains("/Shibboleth.sso/")
+    }
+
+    /// The session expired: 401, or a redirect to a sign-in page.
+    static func needsSignIn(_ response: HTTPURLResponse) -> Bool {
+        if response.statusCode == 401 { return true }
+        guard (300..<400).contains(response.statusCode),
+              let location = response.value(forHTTPHeaderField: "Location"),
+              let target = URL(string: location, relativeTo: response.url)?.absoluteURL else { return false }
+        return isSignInPage(target)
     }
 
     static func fetch(
@@ -509,13 +519,7 @@ enum TACTClient {
         } catch {
             throw TACTError.requestFailed(stage)
         }
-        if response.statusCode == 401 { throw TACTError.signInRequired }
-        if (300..<400).contains(response.statusCode),
-           let location = response.value(forHTTPHeaderField: "Location"),
-           let target = URL(string: location, relativeTo: url)?.absoluteURL,
-           target.path.hasPrefix("/portal/login") || target.path.contains("/Shibboleth.sso/") {
-            throw TACTError.signInRequired
-        }
+        if needsSignIn(response) { throw TACTError.signInRequired }
         guard response.statusCode == 200 else { throw TACTError.requestFailed(stage) }
         return data
     }

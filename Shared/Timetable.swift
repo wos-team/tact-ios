@@ -54,18 +54,18 @@ struct TimetableClass: Identifiable, Codable {
 }
 
 struct AcademicDay {
-    static var calendar: Calendar {
+    static let calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
         return calendar
-    }
+    }()
 
     // 2026 term dates and weekday substitutions from Nagoya University's teaching calendar.
-    // Quarter-specific classes for other years require the corresponding published dates.
+    // Other years estimate the quarter by month until their published dates are added.
     let year: Int
     let season: TimetableClass.Season
     let weekday: Int
-    let quarter: Int?
+    let quarter: Int
     let inTeachingPeriod: Bool
 
     init(on date: Date) {
@@ -78,7 +78,7 @@ struct AcademicDay {
         let defaultWeekday = parts.weekday!
         guard year == 2026 else {
             weekday = defaultWeekday
-            quarter = nil
+            quarter = [4, 5, 10, 11].contains(month) ? 1 : 2
             inTeachingPeriod = true
             return
         }
@@ -128,9 +128,7 @@ struct TimetableTerm: Equatable {
 
     static func current(at date: Date = .now) -> Self {
         let academicDay = AcademicDay(on: date)
-        let month = AcademicDay.calendar.component(.month, from: date)
-        let quarter = academicDay.quarter ?? ([4, 5, 10, 11].contains(month) ? 1 : 2)
-        return Self(year: academicDay.year, index: academicDay.season == .spring ? quarter : quarter + 2)
+        return Self(year: academicDay.year, index: academicDay.quarter + (academicDay.season == .spring ? 0 : 2))
     }
 
     var label: String {

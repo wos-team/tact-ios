@@ -37,13 +37,6 @@ struct CafeteriaMenu {
 enum CafeteriaClient {
     enum OpeningStatus { case open, closingSoon, closed }
 
-    /// Co-op dates and hours are Japan time.
-    static let calendar: Calendar = {
-        var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "Asia/Tokyo")!
-        return calendar
-    }()
-
     private static let signage = URL(string: "https://signage.univcoop-tokai.net/smt_menu_ants2/")!
 
     static func menu(for cafeteria: Cafeteria, day: Int) async throws -> CafeteriaMenu {
@@ -107,23 +100,23 @@ enum CafeteriaClient {
     static func date(of label: String, now: Date = .now) -> DateComponents? {
         let parts = label.precomposedStringWithCompatibilityMapping.split(separator: "/").compactMap { Int($0) }
         guard parts.count == 2 else { return nil }
-        let year = calendar.component(.year, from: now)
-        let month = calendar.component(.month, from: now)
+        let year = AcademicDay.calendar.component(.year, from: now)
+        let month = AcademicDay.calendar.component(.month, from: now)
         // A January label seen in December belongs to next year, and the reverse.
         let offset = parts[0] < month - 6 ? 1 : parts[0] > month + 6 ? -1 : 0
         return DateComponents(year: year + offset, month: parts[0], day: parts[1])
     }
 
     static func today(now: Date = .now) -> DateComponents {
-        let parts = calendar.dateComponents([.year, .month, .day], from: now)
+        let parts = AcademicDay.calendar.dateComponents([.year, .month, .day], from: now)
         return DateComponents(year: parts.year, month: parts.month, day: parts.day)
     }
 
     /// Half-width month/day with the weekday: "12/7 (月)".
     static func label(of date: DateComponents) -> String? {
         guard let month = date.month, let day = date.day,
-              let value = calendar.date(from: DateComponents(year: date.year, month: month, day: day)) else { return nil }
-        return "\(month)/\(day) (\(["日", "月", "火", "水", "木", "金", "土"][calendar.component(.weekday, from: value) - 1]))"
+              let value = AcademicDay.calendar.date(from: DateComponents(year: date.year, month: month, day: day)) else { return nil }
+        return "\(month)/\(day) (\(["日", "月", "火", "水", "木", "金", "土"][AcademicDay.calendar.component(.weekday, from: value) - 1]))"
     }
 
     /// Open, closing within 30 minutes, or closed at `date` for that day's hours text ("10:30-15:00/16:30-19:00",
@@ -139,7 +132,7 @@ enum CafeteriaClient {
                 return start < end ? start..<end : nil
             }
         guard !ranges.isEmpty else { return main.contains("休業") ? .closed : nil }
-        let time = calendar.dateComponents([.hour, .minute], from: date)
+        let time = AcademicDay.calendar.dateComponents([.hour, .minute], from: date)
         let minute = (time.hour ?? 0) * 60 + (time.minute ?? 0)
         guard let range = ranges.first(where: { $0.contains(minute) }) else { return .closed }
         return range.upperBound - minute <= 30 ? .closingSoon : .open

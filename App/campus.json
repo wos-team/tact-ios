@@ -1,34 +1,22 @@
 {
-  "source": "Buildings and places: https://www.nagoya-u.ac.jp/extra/map/a_js/map_data.csv (2026-12-05, 東山キャンパス rows). Room rules: user-provided legend.",
-  "buildings": [
-    { "id": "zengaku-main", "name": "全学教育棟本館", "grid": "B4", "latitude": 35.15443109, "longitude": 136.9622559 },
-    { "id": "zengaku-a", "name": "全学教育棟A館", "grid": "A4", "latitude": 35.15512331, "longitude": 136.9618563 },
-    { "id": "eng-1", "name": "工学部1号館", "grid": "B2", "latitude": 35.15644973, "longitude": 136.9644543 },
-    { "id": "eng-2", "name": "工学部2号館", "grid": "B3", "latitude": 35.15583615, "longitude": 136.9646781 },
-    { "id": "eng-3", "name": "工学部3号館", "grid": "B3", "latitude": 35.1559411, "longitude": 136.9631584 },
-    { "id": "ib", "name": "IB電子情報館", "grid": "C3", "latitude": 35.1550594, "longitude": 136.9658889 },
-    { "id": "ib-south", "name": "IB電子情報館 南棟" },
-    { "id": "letters", "name": "文学部本館", "grid": "B4", "latitude": 35.15438519, "longitude": 136.96366 },
-    { "id": "informatics", "name": "情報学研究科棟", "grid": "A4", "latitude": 35.1544834, "longitude": 136.961496 },
-    { "id": "economics", "name": "経済学部", "grid": "C4", "latitude": 35.15378007, "longitude": 136.9651334 }
-  ],
+  "source": "Buildings and places: https://www.nagoya-u.ac.jp/extra/map/a_js/map_data.csv (2026-12-05, 東山キャンパス rows), plus IB電子情報館 南棟 without coordinates (not on that map yet). Room rules: user-provided legend; each names a place id.",
   "rooms": [
-    { "prefix": "SIS", "building": "zengaku-main" },
-    { "prefix": "C", "building": "zengaku-main" },
-    { "prefix": "S", "building": "zengaku-main" },
-    { "prefix": "A", "building": "zengaku-a" },
-    { "prefix": "工1", "building": "eng-1" },
-    { "prefix": "工2", "building": "eng-2" },
-    { "prefix": "工3", "building": "eng-3" },
+    { "prefix": "SIS", "building": "map-42" },
+    { "prefix": "C", "building": "map-42" },
+    { "prefix": "S", "building": "map-42" },
+    { "prefix": "A", "building": "map-96" },
+    { "prefix": "工1", "building": "map-70" },
+    { "prefix": "工2", "building": "map-71" },
+    { "prefix": "工3", "building": "map-72" },
     { "prefix": "IB南", "building": "ib-south" },
-    { "prefix": "IB", "building": "ib" },
-    { "prefix": "文", "building": "letters" },
-    { "prefix": "1講", "building": "informatics" },
-    { "prefix": "2講", "building": "informatics" },
-    { "prefix": "3講", "building": "informatics" },
-    { "prefix": "4講", "building": "informatics" },
-    { "prefix": "5講", "building": "informatics" },
-    { "prefix": "経", "building": "economics" }
+    { "prefix": "IB", "building": "map-53" },
+    { "prefix": "文", "building": "map-40" },
+    { "prefix": "1講", "building": "map-51" },
+    { "prefix": "2講", "building": "map-51" },
+    { "prefix": "3講", "building": "map-51" },
+    { "prefix": "4講", "building": "map-51" },
+    { "prefix": "5講", "building": "map-51" },
+    { "prefix": "経", "building": "map-50" }
   ],
   "places": [
     { "id": "map-1", "name": "総合案内所", "grid": "C4", "latitude": 35.15329436, "longitude": 136.9663141 },
@@ -205,6 +193,7 @@
     { "id": "map-247", "name": "リサーチャーズ・ビレッジ八雲", "grid": "C5", "latitude": 35.1521884628827, "longitude": 136.964120577102 },
     { "id": "map-187", "name": "グリーンサロン東山", "grid": "D1", "latitude": 35.1555419, "longitude": 136.969931 },
     { "id": "map-188", "name": "インターナショナルレジデンス東山", "grid": "E4", "latitude": 35.15107598, "longitude": 136.9691 },
-    { "id": "map-189", "name": "リサーチャーズ・ビレッジ東山", "grid": "F2", "latitude": 35.1523273, "longitude": 136.9741393 }
+    { "id": "map-189", "name": "リサーチャーズ・ビレッジ東山", "grid": "F2", "latitude": 35.1523273, "longitude": 136.9741393 },
+    { "id": "ib-south", "name": "IB電子情報館 南棟" }
   ]
 }
