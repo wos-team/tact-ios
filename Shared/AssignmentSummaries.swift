@@ -97,11 +97,29 @@ enum AssignmentSummaryStore {
         }
     }
 
-    private static func file(for assignment: Assignment, account: String, suffix: String = ".json") throws -> URL {
+    /// Deletes the summaries of every assignment not in `assignments`: work gone from TACT or another account's.
+    static func removeAll(except assignments: [Assignment], account: String) {
+        guard let folder = try? folder(),
+              let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return }
+        let keep = Set(assignments.map { key(for: $0, account: account) })
+        // Each file is "<key>.json" or "<key>-preview.json"; anything else (an atomic write in progress) stays.
+        for name in names where name.hasSuffix(".json") && !keep.contains(String(name.prefix(64))) {
+            try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+        }
+    }
+
+    private static func key(for assignment: Assignment, account: String) -> String {
+        digest(Data((account + ":" + assignment.id).utf8))
+    }
+
+    private static func folder() throws -> URL {
         guard let root = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: TACTStore.group) else {
             throw TACTError.storage
         }
-        let key = digest(Data((account + ":" + assignment.id).utf8))
-        return root.appendingPathComponent("AssignmentSummaries", isDirectory: true).appendingPathComponent(key + suffix)
+        return root.appendingPathComponent("AssignmentSummaries", isDirectory: true)
+    }
+
+    private static func file(for assignment: Assignment, account: String, suffix: String = ".json") throws -> URL {
+        try folder().appendingPathComponent(key(for: assignment, account: account) + suffix)
     }
 }

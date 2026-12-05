@@ -569,7 +569,11 @@ struct AssignmentsView: View {
                 }
             }
             connected = true
-            snapshot = TACTStore.snapshot(for: session.id) ?? updated
+            let stored = TACTStore.snapshot(for: session.id) ?? updated
+            snapshot = stored
+            if let account = stored.summaryAccount {
+                AssignmentSummaryStore.removeAll(except: stored.assignments, account: account)
+            }
             needsReconnect = false
             errorMessage = nil
             WidgetCenter.shared.reloadTimelines(ofKind: "TACTAssignments")
