@@ -19,9 +19,8 @@ Open `index.html` or `preview.png` for the overview. The original six exploratio
 | Opaque square 1024 px app icons | `assets/app-icon-1024.png`, `app-icon-dark-1024.png` |
 | Editable icon masters | `assets/app-icon.svg`, `app-icon-dark.svg` |
 | Light/dark semantic colors, spacing, radii, typography | `tokens/design-tokens.json`, `tokens/tokens.css` |
-| Adaptive vector wordmark and mark image sets | `SignalAssets.xcassets` |
-| Native theme, exact signature shape, task row, primary button, sync status | `swiftui/MyTactDesign.swift` |
-| Large count, next-class card, wordmark view | `swiftui/MyTactCompactViews.swift` |
+| Adaptive vector wordmark (adopted) | `App/Assets.xcassets/BrandWordmark.imageset` |
+| Native theme, task row, primary button, sync status, large count (adopted) | `Shared/MyTactDesign.swift` |
 
 ## Identity
 
@@ -37,14 +36,12 @@ No font software is bundled. `MyTactPendingCount` uses Space Grotesk Bold if the
 
 ## Native adoption
 
-1. Add both files in `swiftui/` and `SignalAssets.xcassets` to the app target. Add shared reference views to the widget target only where needed.
+1. Done: the theme and views are in `Shared/MyTactDesign.swift` (app and widget targets) and the wordmark in `App/Assets.xcassets`. The reference SwiftUI files and asset catalog were removed once adopted; they are in git history before this change.
 2. Set the root tint to `MyTactTheme.ColorToken.action` and the page background to `.canvas`.
 3. Keep the current **課題 / 時間割 / 設定** navigation. Bind the supplied views to the existing app models and actions.
 4. Populate assignment titles, types, absolute deadlines, urgency, next-class details, and the last successful sync from real app state. Reference data is sample data.
 5. Use the square PNG to replace the existing icon image when adopting the identity. Do not apply a corner mask to the source; the operating system supplies it. The dark PNG is an optional artwork variant, not an already-configured appearance in the existing app.
 6. Use the Figma widget compositions as layout references. Validate actual family dimensions, accessibility, accented appearance, and refresh states with WidgetKit on supported devices.
-
-The Swift files are design reference components. They are not currently part of either app target. Source, project settings, authentication, and sync logic are unchanged.
 
 ## Figma organization
 
@@ -52,4 +49,4 @@ The kit uses primitive colors and aliased semantic colors, with explicit scopes 
 
 ## Review status
 
-The Figma board was visually reviewed, including a targeted dark-mode refinement. SVGs and JSON were validated; the native reference passes Swift 5 / iOS 17 simulator type-checking. Token-level text contrast and icon opacity checks are recorded in `VALIDATION.md`. Native runtime and on-device widget verification remain part of adoption.
+The Figma board was visually reviewed, including a targeted dark-mode refinement. SVGs and JSON were validated; the adopted native code builds with the app. Token-level text contrast and icon opacity checks are recorded in `VALIDATION.md`. Native runtime and on-device widget verification remain part of adoption.

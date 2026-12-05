@@ -56,10 +56,6 @@ enum SyncStatus {
 
 /// Signal kit colors on a neutral surface. Quizzes are told apart by their 小テスト label, not color.
 /// Courses use their accent from the room editor, else the kit action color.
-private enum WidgetPalette {
-    static func urgent(_ scheme: ColorScheme) -> Color { MyTactTheme.ColorToken.urgent }
-}
-
 struct WidgetCard: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.widgetTextScale) private var scale
@@ -311,7 +307,7 @@ struct WidgetCard: View {
     private func deadline(_ assignment: Assignment) -> Text {
         guard assignment.hasDeadline else { return Text("締切なし").foregroundColor(.secondary) }
         let remaining = assignment.due.timeIntervalSince(entry.date)
-        let color = remaining <= urgentDeadlineInterval ? WidgetPalette.urgent(colorScheme)
+        let color = remaining <= urgentDeadlineInterval ? MyTactTheme.ColorToken.urgent
             : tint(assignment)
         if remaining <= 0 { return Text("締切超過").foregroundColor(color) }
         if remaining < 60 { return Text("あと1分未満").foregroundColor(color) }

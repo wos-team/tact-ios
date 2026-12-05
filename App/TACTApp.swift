@@ -402,33 +402,18 @@ struct AssignmentsView: View {
 
     /// Kit card: an 18 pt surface with a headline title, used instead of grouped List sections.
     private func settingsCard<Content: View>(
-        _ title: String, description: String? = nil, @ViewBuilder content: () -> Content
+        _ title: String, @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: MyTactTheme.Space.medium) {
             Text(title)
                 .font(.headline)
                 .foregroundStyle(MyTactTheme.ColorToken.text)
                 .accessibilityAddTraits(.isHeader)
-            if let description {
-                Text(description)
-                    .font(.subheadline)
-                    .foregroundStyle(MyTactTheme.ColorToken.secondary)
-            }
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(MyTactTheme.Space.card)
         .background(MyTactTheme.ColorToken.surface, in: RoundedRectangle(cornerRadius: MyTactTheme.Radius.card))
-    }
-
-    private func settingsRow(_ label: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label).foregroundStyle(MyTactTheme.ColorToken.text)
-            Spacer(minLength: MyTactTheme.Space.small)
-            Text(value).foregroundStyle(MyTactTheme.ColorToken.secondary).multilineTextAlignment(.trailing)
-        }
-        .font(.subheadline)
-        .accessibilityElement(children: .combine)
     }
 
     private func settingsNote(_ text: String) -> some View {

@@ -1,4 +1,4 @@
-// my tact · Signal kit (Direction F). Adapted from SignalKit/swiftui for the app and widget targets.
+// my tact · Signal kit (Direction F) for the app and widget targets; the design handoff is in SignalKit/.
 import SwiftUI
 import UIKit
 
@@ -10,9 +10,7 @@ enum MyTactTheme {
         static let text = adaptive(0x18254B, 0xF5F7FF)
         static let secondary = adaptive(0x596581, 0xB8C1DC)
         static let border = adaptive(0xD7DCEC, 0x3B486D)
-        static let controlBorder = adaptive(0x7B87A2, 0x8794B2)
         static let action = adaptive(0x254DE4, 0xB6C8FF)
-        static let focus = action
         static let onAction = adaptive(0xFFFFFF, 0x142453)
         static let selected = adaptive(0xE4E9FB, 0x293D72)
         static let urgent = adaptive(0xA8382E, 0xFFBAAE)
@@ -21,7 +19,6 @@ enum MyTactTheme {
         static let warningBackground = adaptive(0xFFF1D6, 0x403321)
         static let success = adaptive(0x26624F, 0xA7D9BD)
         static let successBackground = adaptive(0xE7F2EC, 0x243B32)
-        static let brandBlue = Color(uiColor: uiColor(0x254DE4))
 
         fileprivate static func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
             Color(uiColor: UIColor { traits in
@@ -63,65 +60,6 @@ extension View {
     /// Surface fill for grouped List and Form rows.
     func myTactRows() -> some View {
         listRowBackground(MyTactTheme.ColorToken.surface)
-    }
-}
-
-/// Selected t: signature, using the exact outlined Space Grotesk glyph geometry.
-private struct MyTactMarkShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        var path = Path()
-        path.move(to: CGPoint(x: 39.12, y: 67))
-        path.addCurve(to: CGPoint(x: 34.16, y: 65.14), control1: CGPoint(x: 37.0947, y: 67), control2: CGPoint(x: 35.4413, y: 66.38))
-        path.addCurve(to: CGPoint(x: 32.3, y: 60.056), control1: CGPoint(x: 32.92, y: 63.8587), control2: CGPoint(x: 32.3, y: 62.164))
-        path.addLine(to: CGPoint(x: 32.3, y: 42.696))
-        path.addLine(to: CGPoint(x: 24.612, y: 42.696))
-        path.addLine(to: CGPoint(x: 24.612, y: 36.248))
-        path.addLine(to: CGPoint(x: 32.3, y: 36.248))
-        path.addLine(to: CGPoint(x: 32.3, y: 26.7))
-        path.addLine(to: CGPoint(x: 40.112, y: 26.7))
-        path.addLine(to: CGPoint(x: 40.112, y: 36.248))
-        path.addLine(to: CGPoint(x: 48.544, y: 36.248))
-        path.addLine(to: CGPoint(x: 48.544, y: 42.696))
-        path.addLine(to: CGPoint(x: 40.112, y: 42.696))
-        path.addLine(to: CGPoint(x: 40.112, y: 58.692))
-        path.addCurve(to: CGPoint(x: 41.848, y: 60.552), control1: CGPoint(x: 40.112, y: 59.932), control2: CGPoint(x: 40.6907, y: 60.552))
-        path.addLine(to: CGPoint(x: 47.8, y: 60.552))
-        path.addLine(to: CGPoint(x: 47.8, y: 67))
-        path.addLine(to: CGPoint(x: 39.12, y: 67))
-        path.closeSubpath()
-        path.move(to: CGPoint(x: 58.6534, y: 67.868))
-        path.addCurve(to: CGPoint(x: 54.4374, y: 66.256), control1: CGPoint(x: 57.0001, y: 67.868), control2: CGPoint(x: 55.5947, y: 67.3307))
-        path.addCurve(to: CGPoint(x: 52.7634, y: 61.978), control1: CGPoint(x: 53.3214, y: 65.14), control2: CGPoint(x: 52.7634, y: 63.714))
-        path.addCurve(to: CGPoint(x: 54.4374, y: 57.762), control1: CGPoint(x: 52.7634, y: 60.242), control2: CGPoint(x: 53.3214, y: 58.8367))
-        path.addCurve(to: CGPoint(x: 58.6534, y: 56.088), control1: CGPoint(x: 55.5947, y: 56.646), control2: CGPoint(x: 57.0001, y: 56.088))
-        path.addCurve(to: CGPoint(x: 62.8694, y: 57.762), control1: CGPoint(x: 60.3481, y: 56.088), control2: CGPoint(x: 61.7534, y: 56.646))
-        path.addCurve(to: CGPoint(x: 64.5434, y: 61.978), control1: CGPoint(x: 63.9854, y: 58.8367), control2: CGPoint(x: 64.5434, y: 60.242))
-        path.addCurve(to: CGPoint(x: 62.8694, y: 66.256), control1: CGPoint(x: 64.5434, y: 63.714), control2: CGPoint(x: 63.9854, y: 65.14))
-        path.addCurve(to: CGPoint(x: 58.6534, y: 67.868), control1: CGPoint(x: 61.7534, y: 67.3307), control2: CGPoint(x: 60.3481, y: 67.868))
-        path.closeSubpath()
-        path.move(to: CGPoint(x: 58.6534, y: 47.16))
-        path.addCurve(to: CGPoint(x: 54.4374, y: 45.548), control1: CGPoint(x: 57.0001, y: 47.16), control2: CGPoint(x: 55.5947, y: 46.6227))
-        path.addCurve(to: CGPoint(x: 52.7634, y: 41.27), control1: CGPoint(x: 53.3214, y: 44.432), control2: CGPoint(x: 52.7634, y: 43.006))
-        path.addCurve(to: CGPoint(x: 54.4374, y: 37.054), control1: CGPoint(x: 52.7634, y: 39.534), control2: CGPoint(x: 53.3214, y: 38.1287))
-        path.addCurve(to: CGPoint(x: 58.6534, y: 35.38), control1: CGPoint(x: 55.5947, y: 35.938), control2: CGPoint(x: 57.0001, y: 35.38))
-        path.addCurve(to: CGPoint(x: 62.8694, y: 37.054), control1: CGPoint(x: 60.3481, y: 35.38), control2: CGPoint(x: 61.7534, y: 35.938))
-        path.addCurve(to: CGPoint(x: 64.5434, y: 41.27), control1: CGPoint(x: 63.9854, y: 38.1287), control2: CGPoint(x: 64.5434, y: 39.534))
-        path.addCurve(to: CGPoint(x: 62.8694, y: 45.548), control1: CGPoint(x: 64.5434, y: 43.006), control2: CGPoint(x: 63.9854, y: 44.432))
-        path.addCurve(to: CGPoint(x: 58.6534, y: 47.16), control1: CGPoint(x: 61.7534, y: 46.6227), control2: CGPoint(x: 60.3481, y: 47.16))
-        path.closeSubpath()
-        let scale = min(rect.width, rect.height) / 48
-        return path.applying(CGAffineTransform(a: scale, b: 0, c: 0, d: scale,
-            tx: rect.minX + (rect.width - 48 * scale) / 2 - 21 * scale,
-            ty: rect.minY + (rect.height - 48 * scale) / 2 - 24 * scale))
-    }
-}
-
-struct MyTactMark: View {
-    var color: Color = MyTactTheme.ColorToken.action
-    var body: some View {
-        MyTactMarkShape().fill(color)
-            .aspectRatio(1, contentMode: .fit)
-            .accessibilityHidden(true)
     }
 }
 
@@ -300,14 +238,6 @@ struct MyTactAssignmentCard<Detail: View>: View {
             .padding(.horizontal, MyTactTheme.Space.small)
             .padding(.vertical, MyTactTheme.Space.xs)
             .background(tone.background, in: Capsule())
-    }
-}
-
-extension MyTactAssignmentCard where Detail == EmptyView {
-    init(title: String, course: String, deadline: String, status: String,
-         tone: MyTactDeadlineTone = .neutral, isQuiz: Bool = false, open: (() -> Void)? = nil) {
-        self.init(title: title, course: course, deadline: deadline, status: status,
-                  tone: tone, isQuiz: isQuiz, open: open) { EmptyView() }
     }
 }
 
