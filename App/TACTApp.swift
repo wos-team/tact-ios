@@ -81,7 +81,7 @@ struct AssignmentsView: View {
         // the 再接続 button stays as before. Invisible but in the window so WebKit keeps running it.
         .background {
             if silentReconnect && !showsSignIn {
-                SignInView { cookies in
+                SignInView(silent: true) { cookies in
                     silentReconnect = false
                     Task { await completeSignIn(cookies) }
                 }
@@ -93,7 +93,8 @@ struct AssignmentsView: View {
         }
         .task(id: silentReconnect) {
             guard silentReconnect else { return }
-            try? await Task.sleep(for: .seconds(20))
+            // Redirect chain plus a consent click can take a while on a slow connection.
+            try? await Task.sleep(for: .seconds(60))
             silentReconnect = false
         }
         .onChange(of: requiresWidgetSetup, initial: true) { _, required in
